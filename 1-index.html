@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجهيز فولدر المتغير</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#e8f3ef 0,#f5f7f6 260px);color:#1d2b27;line-height:1.6}
+.wrap{max-width:640px;margin:0 auto;padding:28px 16px 48px}
+header{text-align:center;margin-bottom:22px}
+.logo{width:64px;height:64px;border-radius:18px;background:#1a7f5a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:32px;box-shadow:0 6px 16px rgba(26,127,90,.3)}
+h1{margin:12px 0 6px;font-size:28px}
+.sub{margin:0;color:#4b5f58;font-size:16px}
+.card{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(20,50,40,.08)}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:20px}
+.step i{font-style:normal;width:32px;height:32px;border-radius:50%;background:#1a7f5a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+input[type=text]{width:100%;font-size:22px;padding:14px;border:2px solid #cfdcd7;border-radius:12px;text-align:center;letter-spacing:2px;background:#fafcfb}
+input[type=text]:focus{outline:none;border-color:#1a7f5a;background:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:12px;margin:8px 0;border:2px solid #e3ebe8;border-radius:12px;background:#fafcfb}
+.row.done{border-color:#1a7f5a;background:#eef8f3}
+.num{width:30px;height:30px;border-radius:50%;background:#dfe9e5;color:#33473f;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;flex:none}
+.row.done .num{background:#1a7f5a;color:#fff}
+.info{flex:1;min-width:0;display:flex;flex-direction:column}
+.info b{font-size:18px}
+.st{font-size:13px;color:#6a7d76;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.done .st{color:#1a7f5a}
+.row input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.pick{flex:none;background:#fff;color:#1a7f5a;border:2px solid #1a7f5a;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:bold;cursor:pointer}
+.pick:hover,.row input:focus+.pick{background:#1a7f5a;color:#fff}
+button{width:100%;font-size:22px;font-weight:bold;padding:18px;background:#1a7f5a;color:#fff;border:0;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(26,127,90,.3)}
+button:hover{background:#156a4b}
+#msg{margin-top:14px;text-align:center;font-size:17px;font-weight:bold;min-height:24px}
+#msg.ok{color:#1a7f5a;background:#eef8f3;border-radius:12px;padding:12px}
+#msg.err{color:#b3261e}
+.note{text-align:center;color:#5d6f68;font-size:14px;margin-top:18px}
+@media(max-width:480px){h1{font-size:23px}.row{flex-wrap:wrap}.pick{width:100%;text-align:center}}
+
+.drop{display:block;border:3px dashed #8fc1ae;border-radius:16px;background:#f3faf7;text-align:center;padding:30px 16px;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{background:#e2f4ec;border-color:#1a7f5a}
+.drop svg{display:block;margin:0 auto 8px}
+.drop b{display:block;font-size:20px;color:#145f43}
+.drop span{font-size:15px;color:#5d6f68}
+#files{position:absolute;width:1px;height:1px;opacity:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+.ph{border:2px solid #cfe3da;border-radius:12px;background:#fafcfb;padding:8px;text-align:center}
+.ph .th{height:130px;border-radius:8px;background:#eef2f0 center/contain no-repeat}
+.ph select{width:100%;margin-top:8px;font-size:16px;font-weight:bold;padding:8px;border:2px solid #1a7f5a;border-radius:8px;background:#fff;color:#145f43}
+.ph .n{font-size:13px;color:#6a7d76;margin-top:4px}
+.cnt{margin-top:12px;text-align:center;font-size:16px;color:#33473f}
+.link{background:none;border:0;box-shadow:none;color:#b3261e;font-size:15px;width:auto;padding:4px 8px;margin-top:6px;font-weight:normal;text-decoration:underline}
+.link:hover{background:none}
+</style></head><body><div class="wrap">
+<header><div class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h1>تجهيز فولدر المتغير</h1><p class="sub">ارمي الصور الست مرة واحدة، والكود بيتقرا لوحده، ونزّل الفولدر</p></header>
+<div class="card"><h2 class="step"><i>1</i>كود المتغير (بيتقرا لوحده من الصور)</h2><input type="text" id="code" inputmode="numeric" placeholder="2174454"><div class="cnt" id="ocr"></div></div>
+<div class="card"><h2 class="step"><i>2</i>ارمي الصور الست هنا</h2>
+<label class="drop" id="drop" for="files"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1a7f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>اضغط هنا واختار الصور الست</b><span>أو اسحبها وسيبها هنا. بتتسمّى بالترتيب: محضر مخالفة، قرار إزالة، غرامة يومية، لفتة، إقرار، تعذر</span></label>
+<input type="file" id="files" accept="image/*" multiple>
+<div class="cnt" id="cnt"></div><div class="grid" id="grid"></div></div>
+<div class="card"><h2 class="step"><i>3</i>نزّل الفولدر</h2><button id="go">نزّل الفولدر</button><div id="msg"></div></div>
+<p class="note">ملف ZIP فيه فولدر باسم الكود، وكل صورة JPG مكتوب اسمها تحتها. الصور بتتعالج على جهازك ومفيش صورة بتترفع لأي مكان. قراءة الكود بتحمّل أداة OCR مجانية من الإنترنت أول مرة بس.</p>
+<script>
+const NAMES=["محضر مخالفة","قرار إزالة","غرامة يومية","لفتة","إقرار","تعذر"];
+const msg=document.getElementById("msg"),grid=document.getElementById("grid"),cnt=document.getElementById("cnt"),drop=document.getElementById("drop"),inp=document.getElementById("files");
+let items=[];
+function setFiles(list){
+ const imgs=[...list].filter(f=>f.type.startsWith("image/"));
+ items.forEach(it=>URL.revokeObjectURL(it.url));
+ const extra=imgs.length>6;
+ items=imgs.slice(0,6).map((f,i)=>({file:f,idx:i,url:URL.createObjectURL(f)}));
+ msg.className="";msg.textContent=extra?"اخترت أكتر من 6 صور، خدت أول 6 بس":"";
+ render()}
+function render(){
+ grid.innerHTML="";
+ items.forEach((it,k)=>{const d=document.createElement("div");d.className="ph";
+  const th=document.createElement("div");th.className="th";th.style.backgroundImage=`url("${it.url}")`;
+  const sel=document.createElement("select");
+  NAMES.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;if(i===it.idx)o.selected=true;sel.appendChild(o)});
+  sel.onchange=()=>{const v=+sel.value;const other=items.find(x=>x!==it&&x.idx===v);if(other)other.idx=it.idx;it.idx=v;render()};
+  const n=document.createElement("div");n.className="n";n.textContent=it.file.name;
+  d.append(th,sel,n);grid.appendChild(d)});
+ cnt.innerHTML=items.length?`تم اختيار <b>${items.length}</b> من 6 صور`+(items.length?` <button class="link" id="clr">مسح الكل</button>`:""):"";
+ const c=document.getElementById("clr");if(c)c.onclick=()=>{inp.value="";setFiles([]);ocrRun++;document.getElementById("ocr").textContent=""}}
+inp.onchange=()=>{setFiles(inp.files);readCode()};
+let autoCode=true,ocrRun=0;
+document.getElementById("code").addEventListener("input",()=>{autoCode=false});
+function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const x=document.createElement("script");x.src=src;x.onload=res;x.onerror=()=>rej(new Error("load"));document.head.appendChild(x)})}
+async function prep(file,scale){const bm=await createImageBitmap(file);const W=Math.min(3000,Math.round(bm.width*scale)),H=Math.round(bm.height*W/bm.width);const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(bm,0,0,W,H);
+ const d=x.getImageData(0,0,W,H),p=d.data;let sum=0;for(let i=0;i<p.length;i+=4){const g=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=g;sum+=g}
+ const m=sum/(p.length/4);for(let i=0;i<p.length;i+=4){const v=p[i]>m*0.8?255:0;p[i]=p[i+1]=p[i+2]=v}
+ x.putImageData(d,0,0);return await new Promise(r=>c.toBlob(r,"image/png"))}
+async function readCode(){
+ const my=++ocrRun,box=document.getElementById("ocr"),codeEl=document.getElementById("code");
+ if(!items.length){box.textContent="";return}
+ box.className="cnt";box.textContent="بقرا الكود من الصور...";
+ const counts={};let worker;
+ try{
+  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+  worker=await Tesseract.createWorker("eng");
+  const pass=async(scale,psm)=>{await worker.setParameters({tessedit_pageseg_mode:psm});
+   for(const it of items){if(my!==ocrRun)return;
+    const {data}=await worker.recognize(await prep(it.file,scale));
+    new Set((data.text||"").match(/(?<!\d)\d{7}(?!\d)/g)||[]).forEach(c=>counts[c]=(counts[c]||0)+1)}};
+  await pass(2,"11");
+  if(!Object.keys(counts).length&&my===ocrRun)await pass(1.5,"6");
+ }catch(e){box.className="cnt err";box.textContent="مقدرتش أقرا الكود (لازم نت). اكتبه بإيدك.";if(worker)worker.terminate();return}
+ if(worker)worker.terminate();
+ if(my!==ocrRun)return;
+ const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+ window.__ocrCounts=counts;
+ if(best){box.className="cnt";box.textContent=`لقيت الكود ${best[0]} (ظهر في ${best[1]} صور). تقدر تعدله.`;if(autoCode||!codeEl.value.trim()){codeEl.value=best[0];autoCode=true}}
+ else{box.className="cnt err";box.textContent="مش لاقي كود في الصور. اكتبه بإيدك."}}
+
+["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",ev=>{setFiles(ev.dataTransfer.files);readCode()});
+// CRC32
+const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+function crc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder();const parts=[],cd=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),c=crc(f.data),sz=f.data.length;
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nm,f.data);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(10,0,true);e.setUint16(12,0,true);e.setUint16(14,0x21,true);e.setUint32(16,c,true);e.setUint32(20,sz,true);e.setUint32(24,sz,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+  cd.push(new Uint8Array(e.buffer),nm);off+=30+nm.length+sz}
+ let cds=0;cd.forEach(x=>cds+=x.length);
+ const r=new DataView(new ArrayBuffer(22));r.setUint32(0,0x06054b50,true);r.setUint16(8,files.length,true);r.setUint16(10,files.length,true);r.setUint32(12,cds,true);r.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(r.buffer)],{type:"application/zip"})}
+function load(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+async function captioned(file,name){const im=await load(file);const w=im.naturalWidth,h=im.naturalHeight;const size=Math.max(40,Math.round(w/12));const strip=size*2;
+ const c=document.createElement("canvas");c.width=w;c.height=h+strip;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+ x.fillStyle="#000";x.font=`bold ${size}px Tahoma,Arial,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.direction="rtl";x.fillText(name,w/2,h+strip/2);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.92));return new Uint8Array(await blob.arrayBuffer())}
+document.getElementById("go").onclick=async()=>{
+ const code=document.getElementById("code").value.trim().replace(/[\\\/:*?"<>|]/g,"");
+ if(!code){msg.className="err";msg.textContent="اكتب كود المتغير الأول";return}
+ if(!items.length){msg.className="err";msg.textContent="اختار الصور الأول";return}
+ const have=new Set(items.map(x=>x.idx));const missing=NAMES.filter((n,i)=>!have.has(i));
+ if(missing.length&&!confirm("ناقص: "+missing.join("، ")+"\nتكمل بالموجود؟"))return;
+ msg.className="";msg.textContent="بجهّز...";const out=[];
+ try{for(const it of [...items].sort((a,b)=>a.idx-b.idx)){out.push({name:`${code}/${NAMES[it.idx]}.jpg`,data:await captioned(it.file,NAMES[it.idx])})}}
+ catch(e){msg.className="err";msg.textContent="في صورة مش بتفتح، جرب تاني";return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(zip(out));a.download=code+".zip";document.body.appendChild(a);a.click();a.remove();
+ msg.className="ok";msg.textContent=`تم، نزل ${code}.zip وفيه ${out.length} صور. فك الضغط وهتلاقي فولدر ${code}.`;
+ inp.value="";setFiles([]);msg.className="ok";msg.textContent=`تم، نزل ${code}.zip وفيه ${out.length} صور. فك الضغط وهتلاقي فولدر ${code}.`;document.getElementById("code").value="";autoCode=true;document.getElementById("ocr").textContent=""};
+</script></div></body></html>
