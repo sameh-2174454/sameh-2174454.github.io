@@ -79,6 +79,9 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
       </div>
       <label for="pct">النسبة (عدد الأدوار)</label>
       <input id="pct" type="number" inputmode="decimal" placeholder="مثال: 5">
+      <label for="fence">السور (متر طولي) &mdash; لو مفيش سور سيبه فاضي</label>
+      <input id="fence" type="number" inputmode="decimal" placeholder="مثال: 120">
+      <div class="out" id="fenceOut">&mdash;</div>
       <label for="total">الإجمالي (جنيه)</label>
       <input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي">
       <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر × النسبة. لو كتبت رقم بنفسك، بنتكلم بيه هو.</p>
@@ -389,14 +392,15 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "street", "x2": 448.0, "y": 279.6, "s": 12, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9},
  {"f": "area", "x2": 291.6, "y": 279.6, "s": 12, "t": "ar", "c": [247, 294], "cy": [281.8, 294.2], "base": 290.5},
  {"f": "desc", "x2": 235.7, "y": 490.7, "s": 11.2, "t": "ar", "c": [102, 238], "max": 133, "cy": [494.3, 508.9], "base": 505.4, "b": 1},
- {"f": "sqm", "x2": 388.8, "s": 13.0, "t": "ar", "b": 0, "base": 549.5, "c": [150, 400], "cy": [533.0, 556.0], "max": 238, "extra": [{"lit": " متر مربع × "}, {"f": "rate"}, {"lit": " جنيه = "}, {"f": "total"}, {"lit": " جنيها"}]},
+ {"f": "sqm", "x2": 388.8, "s": 13.0, "t": "ar", "b": 0, "base": 549.5, "c": [150, 400], "cy": [533.0, 556.0], "max": 238, "extra": [{"lit": " متر مربع × "}, {"f": "rate"}, {"f": "pctTxt"}, {"lit": " = "}, {"f": "base"}, {"lit": " جنيها"}]},
  {"f": "total", "x2": 348.6, "y": 562.2, "s": 14, "t": "num", "c": [310, 351], "cy": [566.2, 577.2], "base": 575.6},
  {"f": "words", "x2": 277.6, "y": 562.2, "s": 12.6, "t": "ar", "pre": "(", "suf": " جنيها ) فقط لا غير", "c": [105, 279], "max": 172, "cy": [565.1, 580.0], "base": 576.2},
  {"qr": [437.0, 335.5, 76.7, 78.4], "qc": [434, 517, 333, 417]},
  {"f": "tm", "x2": 370.0, "s": 12, "t": "ar", "c": [348, 372], "cy": [90.0, 100.0], "base": 98.5, "max": 60},
  {"f": "e", "pre": "E : ", "x2": 315.6, "y": 416.0, "s": 10.45, "t": "num", "b": 1, "base": 429.5, "max": 64},
  {"f": "n", "pre": "N : ", "x2": 399.8, "y": 416.0, "s": 10.45, "t": "num", "b": 1, "base": 429.5, "max": 66},
- {"lit": "إحداثيات المخالفة", "x2": 402.1, "y": 394.3, "s": 10.45, "t": "ar", "base": 406.6, "max": 68}],
+ {"lit": "إحداثيات المخالفة", "x2": 402.1, "y": 394.3, "s": 10.45, "t": "ar", "base": 406.6, "max": 68},
+ {"f": "fenceTxt", "x2": 348.6, "y": 578.0, "s": 9.5, "t": "ar", "base": 588.5, "max": 250, "c": [95, 352]}],
 [{"cover": [10, 545, 178.0, 199.0]},
  {"f": "desc", "pre": "برجاء التكرم باتخاذ اللازم نحو قطع وعدم توصيل المياه عن: ", "x2": 539.0, "s": 11.0, "t": "ar", "b": 1, "c": [10, 543.0], "cy": [178.0, 199.0], "base": 194.5, "max": 530, "extra": [{"lit": " العقار الكائن / "}, {"f": "street"}]},
  {"cover": [340, 545, 199.0, 217.5]},
@@ -835,7 +839,7 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 
 function readVals(){
   var v={}, t;
-  ['name','street','area','desc','code','n','e','tm','pct'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  ['name','street','area','desc','code','n','e','tm','pct','fence'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
   var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
   v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
@@ -846,7 +850,12 @@ function readVals(){
   v.sqm=parseFloat($('sqm').value)||0;
   v.rate=parseFloat($('rate').value)||0;
   var _pct=parseFloat(v.pct); if(!(_pct>0)) _pct=1;
-  var auto=Math.round(v.sqm*v.rate*_pct);
+  v.fenceN=parseFloat(v.fence)||0;
+  v.fenceAmt=Math.round(v.fenceN*75);
+  v.fenceTxt=v.fenceN>0? ('سور: '+v.fenceN+' م.ط × 75 جنيه = '+v.fenceAmt+' جنيها') : '';
+  v.base=Math.round(v.sqm*v.rate*_pct);
+  v.pctTxt=(_pct>1? (' × '+_pct) : '');
+  var auto=v.base+v.fenceAmt;
   t=$('total');
   if(!t.dataset.manual) t.value = auto? String(auto) : '';
   v.total=Math.round(parseFloat(t.value)||0);
@@ -1036,6 +1045,7 @@ function render(){
   if(loaded<4) return;
   var v=readVals();
   for(var i=0;i<4;i++) drawPage(i,v);
+  var fo=$('fenceOut'); if(fo) fo.textContent = v.fenceN>0? ('السور: '+v.fenceN+' م.ط × 75 = '+v.fenceAmt+' جنيه') : 'مفيش سور';
   var do_=$('descOut'); if(do_) do_.textContent = v.desc? ('هيطلع في الورق: '+v.desc) : 'هيطلع في الورق: —';
   var o=$('wordsOut');
   if(o) o.textContent = v.total? '('+v.words+' جنيها ) فقط لا غير' : '—';
@@ -1101,10 +1111,11 @@ function afterLoad(){
     $('street').value='شارع الجيش';
     $('area').value='العامرية أول';
     $('desc').value='دور أرضى';
-    $('sqm').value='150'; $('rate').value='300'; $('pct').value='5';
+    $('sqm').value='150'; $('rate').value='300'; $('pct').value='5'; $('fence').value='120';
     $('code').value='1472583';
     $('n').value='31.2001234'; $('e').value='29.9187654';
   }
+  ['sqm','rate','pct','fence'].forEach(function(k){ if(q.get(k)!=null) $(k).value=q.get(k); });
   if(q.get('n')) $('n').value=q.get('n');
   if(q.get('e')) $('e').value=q.get('e');
   if(q.get('bare')) document.body.classList.add('bare');
