@@ -1391,46 +1391,39 @@ function metersBetween(la1,lo1,la2,lo2){
 function coordKey(){ return String($('n').value||'').trim()+','+String($('e').value||'').trim()+'|'+String($('code').value||'').trim()+'|'+String($('name').value||'').trim()+'|'+String($('street').value||'').trim(); }
 function dupMatches(){
   var n=parseFloat($('n').value), e=parseFloat($('e').value);
+  if(!isFinite(n)||!isFinite(e)||!n||!e) return [];
   var code=String($('code').value||'').trim();
   var nm=normAr($('name').value), st=normAr($('street').value);
   var all=storeAll(), out=[], i;
   for(i=0;i<all.length;i++){
     var c=all[i];
     if(CURID && c.id===CURID) continue;
-    var why=[];
     var cn=parseFloat(c.n), ce=parseFloat(c.e);
-    if(isFinite(n)&&isFinite(e)&&n&&e&&isFinite(cn)&&isFinite(ce)&&cn&&ce){
-      var d=metersBetween(n,e,cn,ce);
-      if(d<=DUP_M) why.push({k:'geo',d:d});
-    }
-    if(code && c.code && String(c.code).trim()===code) why.push({k:'code'});
-    if(nm && st && normAr(c.name)===nm && normAr(c.street)===st) why.push({k:'name'});
-    if(why.length) out.push({c:c,why:why,d:(why[0].k==='geo'? why[0].d : null)});
+    if(!isFinite(cn)||!isFinite(ce)||!cn||!ce) continue;
+    var d=metersBetween(n,e,cn,ce);
+    if(d>DUP_M) continue;
+    out.push({c:c,d:d,
+      sameCode: !!(code && c.code && String(c.code).trim()===code),
+      sameName: !!(nm && st && normAr(c.name)===nm && normAr(c.street)===st)});
   }
-  out.sort(function(a,b){
-    if(a.d!=null && b.d!=null) return a.d-b.d;
-    if(a.d!=null) return -1;
-    if(b.d!=null) return 1;
-    return String(b.c.savedAt||'').localeCompare(String(a.c.savedAt||''));
-  });
+  out.sort(function(a,b){ return a.d-b.d; });
   return out;
 }
 function whyTxt(x){
-  return x.why.map(function(w){
-    if(w.k==='geo') return 'نفس المكان (على بعد '+Math.max(1,Math.round(w.d))+' متر)';
-    if(w.k==='code') return 'نفس كود المتغير';
-    return 'نفس الاسم والشارع';
-  }).join(' · ');
+  var s='نفس المكان (على بعد '+Math.max(1,Math.round(x.d))+' متر)';
+  if(x.sameCode) s+=' · نفس كود المتغير';
+  else if(x.sameName) s+=' · نفس الاسم والشارع';
+  return s;
 }
 function paintDup(m,acked){
   var box=$('dupWarn'); if(!box) return;
   if(!m||!m.length){ box.style.display='none'; box.innerHTML=''; return; }
   var h='<div class="duphead">تنبيه: في محضر محفوظ مطابق</div>';
-  h+='<div class="dupsub">راجع المحضر(ات) دي قبل ما تكمّل — لو ده نفس العقار، يمكن تعمله استكمال أعمال بدل محضر جديد.</div>';
+  h+='<div class="dupsub">الإحداثيات دي لنفس العقار اللي فيه محضر محفوظ. لو ده نفس المكان، يمكن تعمله استكمال أعمال بدل محضر جديد.</div>';
   m.forEach(function(x){
     var c=x.c;
     h+='<div class="duprow"><div class="dupi"><b>'+esc(c.name||'بدون اسم')+'</b>'
-      +'<span>'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+' &middot; '+fmtStamp(c.savedAt)+(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</span>'
+      +'<span>'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+(c.desc? ' &middot; '+esc(c.desc):'')+' &middot; '+fmtStamp(c.savedAt)+(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</span>'
       +'<em>'+whyTxt(x)+'</em></div>'
       +'<button type="button" class="dupopen" data-dup="'+esc(c.id)+'">افتح</button></div>';
   });
