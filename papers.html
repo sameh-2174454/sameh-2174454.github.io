@@ -88,6 +88,8 @@ button.dupopen{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 
 .dupbtns{display:flex;gap:8px;margin-top:10px}
 button.dupgo{flex:1;font-size:16px;padding:12px;background:#b8860b;box-shadow:none}
 button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#fff;color:#7a5b1f;border:2px solid #d8b46a;box-shadow:none}
+.dupnote{margin-top:10px;font-size:13px;color:#6a6047;background:#f3f6f5;border-radius:10px;padding:8px 10px;line-height:1.6}
+.dupbox.quiet{background:#f3f6f5;border-color:#cfdcd7}
 .dupok{margin-top:10px;font-size:14px;font-weight:bold;color:#8a5a00;background:#ffefcc;border-radius:10px;padding:8px 10px;text-align:center}
 </style>
 </head>
@@ -1311,15 +1313,20 @@ function syncDelCase(r){
     });
   }).catch(function(){});
 }
-function syncPullCases(){
+function syncPullCases(force){
   var last=0; try{ last=Number(localStorage.getItem(PULL_KEY)||0); }catch(e){}
-  if(Date.now()-last < 60000) return Promise.resolve(0);
+  if(!syncLastOk) syncLastOk=last;
+  if(!force && Date.now()-last < 60000) return Promise.resolve(0);
+  if(force && Date.now()-syncLastTry < SYNC_MIN_GAP) return Promise.resolve(0);
+  syncLastTry=Date.now();
   if(navigator.onLine===false) return Promise.resolve(0);
+  syncBusy=true;
   return syncCtx().then(function(c){
-    if(!c) return 0;
+    if(!c){ syncBusy=false; return 0; }
     return fetch(SYNC_BASE+'/i/'+c.id+'/cases',{cache:'no-store'}).then(function(r){
-      if(!r.ok) return 0;
+      if(!r.ok){ syncBusy=false; return 0; }
       try{ localStorage.setItem(PULL_KEY,String(Date.now())); }catch(e){}
+      syncLastOk=Date.now();
       return r.json().then(function(j){
         var list=(j&&j.cases)||[], all=storeAll(), have={}, i;
         for(i=0;i<all.length;i++) if(all[i].sid) have[all[i].sid]=1;
@@ -1344,11 +1351,12 @@ function syncPullCases(){
         });
         return chain.then(function(){
           if(added){ all.sort(function(a,b){ return String(b.savedAt||'').localeCompare(String(a.savedAt||'')); }); storePut(all); paintList(($('q')||{}).value||''); }
+          syncBusy=false;
           return added;
         });
       });
     });
-  }).catch(function(){ return 0; });
+  }).catch(function(){ syncBusy=false; return 0; });
 }
 
 function initStore(){
@@ -1365,23 +1373,28 @@ function initStore(){
       for(var i=0;i<all.length;i++) if(all[i].id===id){ applyCase(all[i]); break; } }
   });
   document.addEventListener('click',function(e){ if(box && !e.target.closest('.searchcard')) box.style.display='none'; });
-  var sb=$('saveBtn'); if(sb) sb.addEventListener('click',function(){ if(!dupGate('saveBtn')) return; saveCase(); });
+  var sb=$('saveBtn'); if(sb) sb.addEventListener('click',function(){ gateThen(function(){ saveCase(); }); });
   var dw=$('dupWarn');
   if(dw) dw.addEventListener('click',function(e){
     var t2=e.target;
-    if(t2.id==='dupGo'){ dupAckKey=coordKey(); var a=dupPending; dupPending=null; if(a&&$(a)) $(a).click(); return; }
+    if(t2.id==='dupGo'){ dupAckKey=coordKey(); paintDup(dupMatches(),true,syncTrust()); var a=dupPending; dupPending=null; if(a) a(); return; }
     if(t2.id==='dupNo'){ dupPending=null; paintDup([],false); msg('اتلغى.'); return; }
     var o=t2.getAttribute? t2.getAttribute('data-dup'):null;
     if(o){ var all=storeAll(); for(var i=0;i<all.length;i++) if(all[i].id===o){ applyCase(all[i]); break; } }
   });
   var nc=$('newCase'); if(nc) nc.addEventListener('click',newCase);
+  setTimeout(function(){ try{ syncPullCases(true); }catch(e){} }, 900);
   paintList('');
 }
 
 
 /* ================= تنبيه تكرار المحضر ================= */
-var DUP_M = 30;                 /* نفس العقار: المسافة بالمتر اللي تحتها يبقى نفس المكان */
+var DUP_M = 30;                     /* نفس العقار: المسافة بالمتر اللي تحتها يبقى قريب */
+var SYNC_STALE_MS = 120000;         /* بعد كده بنعتبر السجل المحلي محتاج تحديث */
+var SYNC_WAIT_MS = 2500;            /* أقصى انتظار للسحب قبل ما نكمّل */
+var SYNC_MIN_GAP = 15000;           /* مش بنسحب أكتر من مرة كل 15 ثانية */
 var dupAckKey = null, dupPending = null;
+var syncLastOk = 0, syncLastTry = 0, syncBusy = false;
 
 function metersBetween(la1,lo1,la2,lo2){
   var R=6371000, r=Math.PI/180;
@@ -1412,6 +1425,13 @@ function dupMatches(){
   byCode.sort(function(a,b){ return String(b.c.savedAt||'').localeCompare(String(a.c.savedAt||'')); });
   return {code:byCode, geo:byGeo};
 }
+function syncTrust(){
+  if(!localStorage.getItem(SYNC_LS)) return {trusted:false, why:'المزامنة مش مفعّلة على الجهاز ده، فبتراجع على محاضر الجهاز ده بس.'};
+  if(navigator.onLine===false) return {trusted:false, why:'مفيش نت دلوقتي، فبتراجع على محاضر الجهاز ده بس.'};
+  if(syncBusy) return {trusted:false, why:'لسه بجيب المحاضر من الأجهزة التانية، فالتنبيه ده على محاضر الجهاز ده بس.'};
+  if(Date.now()-(syncLastOk||0) > SYNC_STALE_MS) return {trusted:false, why:'معرفتش أحدّث المحاضر من الأجهزة التانية دلوقتي، فبتراجع على محاضر الجهاز ده بس.'};
+  return {trusted:true, why:''};
+}
 function dupRow(x,withDist){
   var c=x.c;
   return '<div class="duprow"><div class="dupi"><b>'+esc(c.name||'بدون اسم')+'</b>'
@@ -1420,10 +1440,12 @@ function dupRow(x,withDist){
     +(withDist? '<em>على بعد '+Math.max(1,Math.round(x.d))+' متر</em>' : '')
     +'</div><button type="button" class="dupopen" data-dup="'+esc(c.id)+'">افتح</button></div>';
 }
-function paintDup(m,acked){
+function paintDup(m,acked,trust){
   var box=$('dupWarn'); if(!box) return;
   var nc=m&&m.code?m.code.length:0, ng=m&&m.geo?m.geo.length:0;
-  if(!nc && !ng){ box.style.display='none'; box.innerHTML=''; return; }
+  var untrusted = trust && !trust.trusted;
+  if(!nc && !ng && !untrusted){ box.style.display='none'; box.innerHTML=''; box.className='dupbox'; return; }
+  box.className = (nc||ng)? 'dupbox' : 'dupbox quiet';
   var h='';
   if(nc){
     h+='<div class="duphead">الكود ده عملت بيه محضر قبل كده</div>';
@@ -1431,21 +1453,36 @@ function paintDup(m,acked){
     h+=m.code.map(function(x){ return dupRow(x,false); }).join('');
   }
   if(ng){
-    h+='<div class="duphead'+(nc?' second':'')+'">فيه محضر قبل كده على نفس الإحداثيات</div>';
-    h+='<div class="dupsub">الإحداثيات دي لنفس العقار. لو ده نفس المكان، يمكن تعمله استكمال أعمال بدل محضر جديد.</div>';
+    h+='<div class="duphead'+(nc?' second':'')+'">فيه محضر قريب من الإحداثيات دي</div>';
+    h+='<div class="dupsub">المسافة تحت '+DUP_M+' متر، يعني ممكن يكون نفس العقار. لو ده نفس المكان، يمكن تعمله استكمال أعمال بدل محضر جديد.</div>';
     h+=m.geo.map(function(x){ return dupRow(x,true); }).join('');
   }
-  if(acked) h+='<div class="dupok">هتكمّل برغم التنبيه.</div>';
-  else h+='<div class="dupbtns"><button type="button" class="dupgo" id="dupGo">كمّل برغم التنبيه</button><button type="button" class="dupno" id="dupNo">إلغاء</button></div>';
+  if(untrusted) h+='<div class="dupnote">'+esc(trust.why)+'</div>';
+  if(nc||ng){
+    if(acked) h+='<div class="dupok">هتكمّل برغم التنبيه.</div>';
+    else h+='<div class="dupbtns"><button type="button" class="dupgo" id="dupGo">كمّل برغم التنبيه</button><button type="button" class="dupno" id="dupNo">إلغاء</button></div>';
+  }
   box.innerHTML=h; box.style.display='block';
 }
-function dupGate(action){
-  var m=dupMatches();
-  if(!m.code.length && !m.geo.length){ dupPending=null; return true; }
-  if(dupAckKey===coordKey()){ paintDup(m,true); return true; }
-  dupPending=action; paintDup(m,false); return false;
+function dupCheck(){
+  var keyed = !!localStorage.getItem(SYNC_LS);
+  var stale = Date.now()-(syncLastOk||0) > SYNC_STALE_MS;
+  var p = Promise.resolve(0);
+  if(keyed && stale && navigator.onLine!==false && Date.now()-syncLastTry > SYNC_MIN_GAP) p = syncPullCases(true);
+  var wait = new Promise(function(r){ setTimeout(r, SYNC_WAIT_MS); });
+  return Promise.race([Promise.resolve(p).catch(function(){}), wait]).then(function(){
+    return {m:dupMatches(), trust:syncTrust()};
+  });
 }
-function dupReset(){ dupAckKey=null; dupPending=null; paintDup(null,false); }
+function gateThen(run){
+  dupCheck().then(function(res){
+    var m=res.m, nc=m.code.length, ng=m.geo.length;
+    if(!nc && !ng){ dupPending=null; paintDup(null,false,res.trust); run(); return; }
+    if(dupAckKey===coordKey()){ paintDup(m,true,res.trust); run(); return; }
+    dupPending=run; paintDup(m,false,res.trust);
+  });
+}
+function dupReset(){ dupAckKey=null; dupPending=null; paintDup(null,false,null); }
 
 function boot(){
   var i;
@@ -1469,13 +1506,14 @@ function boot(){
   var fx=$('fixTotal');
   if(fx) fx.addEventListener('click',function(){ var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; } render(); });
   initStore();
-  $('dl').addEventListener('click',function(){
-    var b=this; if(readVals().mismatch){ render(); return; } if(!dupGate('dl')) return; saveCase(); b.disabled=true;
+  function actDownload(){
+    var b=$('dl'); saveCase(); b.disabled=true;
     mapsFor(readVals()).then(function(){
       setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30);
     });
-  });
-  $('pr').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } if(!dupGate('pr')) return; saveCase(); window.print(); });
+  }
+  $('dl').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } gateThen(actDownload); });
+  $('pr').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } gateThen(function(){ saveCase(); window.print(); }); });
 }
 
 function afterLoad(){
