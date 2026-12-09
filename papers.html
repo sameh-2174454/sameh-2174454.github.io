@@ -90,6 +90,8 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
         <div><label for="fence">السور (م.ط)</label><input id="fence" type="number" inputmode="decimal" placeholder="سيبه فاضي لو مفيش سور"></div>
         <div><label for="frate">سعر متر السور (جنيه)</label><div class="money"><input id="frate" type="number" inputmode="decimal" value="75"><span class="u">جنيه</span></div></div>
       </div>
+      <label for="fenceAmt">فلوس السور (جنيه)</label>
+      <div class="money"><input id="fenceAmt" type="text" readonly placeholder="بتتحسب لوحدها"><span class="u">جنيه</span></div>
       <div class="out" id="fenceOut">&mdash;</div>
       <label for="total">الإجمالي (جنيه)</label>
       <div class="money"><input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي"><span class="u">جنيه</span></div>
@@ -1059,6 +1061,7 @@ function render(){
   if(loaded<4) return;
   var v=readVals();
   for(var i=0;i<4;i++) drawPage(i,v);
+  var fa=$('fenceAmt'); if(fa) fa.value = v.fenceN>0? String(v.fenceAmt) : '';
   var fo=$('fenceOut'); if(fo) fo.textContent = v.fenceN>0? ('السور: '+v.fenceN+' م.ط × '+v.frate+' جنيه = '+v.fenceAmt+' جنيه') : 'مفيش سور';
   var do_=$('descOut'); if(do_) do_.textContent = v.desc? ('هيطلع في الورق: '+v.desc) : 'هيطلع في الورق: —';
   var o=$('wordsOut');
