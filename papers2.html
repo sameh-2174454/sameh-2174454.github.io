@@ -82,6 +82,7 @@ button.mini{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 12p
 .dupi{flex:1;min-width:0}
 .dupi b{display:block;font-size:15px;color:#2a2a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dupi span{font-size:13px;color:#6a6047}
+.dupi em{display:block;font-style:normal;font-size:13px;font-weight:bold;color:#a15c00;margin-top:2px}
 button.dupopen{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 14px;border-radius:10px;background:#1a7f5a;color:#fff;box-shadow:none}
 .dupbtns{display:flex;gap:8px;margin-top:10px}
 button.dupgo{flex:1;font-size:16px;padding:12px;background:#b8860b;box-shadow:none}
@@ -1377,8 +1378,8 @@ function initStore(){
 }
 
 
-/* ================= تنبيه تكرار الإحداثيات ================= */
-var DUP_M = 10;                 /* المسافة بالمسطرة (متر) اللي تحتها يعتبر نفس المكان */
+/* ================= تنبيه تكرار المحضر ================= */
+var DUP_M = 30;                 /* نفس العقار: المسافة بالمتر اللي تحتها يبقى نفس المكان */
 var dupAckKey = null, dupPending = null;
 
 function metersBetween(la1,lo1,la2,lo2){
@@ -1387,31 +1388,50 @@ function metersBetween(la1,lo1,la2,lo2){
   var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
   return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-function coordKey(){ return String($('n').value||'').trim()+','+String($('e').value||'').trim(); }
+function coordKey(){ return String($('n').value||'').trim()+','+String($('e').value||'').trim()+'|'+String($('code').value||'').trim()+'|'+String($('name').value||'').trim()+'|'+String($('street').value||'').trim(); }
 function dupMatches(){
   var n=parseFloat($('n').value), e=parseFloat($('e').value);
-  if(!isFinite(n)||!isFinite(e)||!n||!e) return [];
+  var code=String($('code').value||'').trim();
+  var nm=normAr($('name').value), st=normAr($('street').value);
   var all=storeAll(), out=[], i;
   for(i=0;i<all.length;i++){
     var c=all[i];
     if(CURID && c.id===CURID) continue;
+    var why=[];
     var cn=parseFloat(c.n), ce=parseFloat(c.e);
-    if(!isFinite(cn)||!isFinite(ce)||!cn||!ce) continue;
-    var d=metersBetween(n,e,cn,ce);
-    if(d<=DUP_M) out.push({c:c,d:d});
+    if(isFinite(n)&&isFinite(e)&&n&&e&&isFinite(cn)&&isFinite(ce)&&cn&&ce){
+      var d=metersBetween(n,e,cn,ce);
+      if(d<=DUP_M) why.push({k:'geo',d:d});
+    }
+    if(code && c.code && String(c.code).trim()===code) why.push({k:'code'});
+    if(nm && st && normAr(c.name)===nm && normAr(c.street)===st) why.push({k:'name'});
+    if(why.length) out.push({c:c,why:why,d:(why[0].k==='geo'? why[0].d : null)});
   }
-  out.sort(function(a,b){ return a.d-b.d; });
+  out.sort(function(a,b){
+    if(a.d!=null && b.d!=null) return a.d-b.d;
+    if(a.d!=null) return -1;
+    if(b.d!=null) return 1;
+    return String(b.c.savedAt||'').localeCompare(String(a.c.savedAt||''));
+  });
   return out;
+}
+function whyTxt(x){
+  return x.why.map(function(w){
+    if(w.k==='geo') return 'نفس المكان (على بعد '+Math.max(1,Math.round(w.d))+' متر)';
+    if(w.k==='code') return 'نفس كود المتغير';
+    return 'نفس الاسم والشارع';
+  }).join(' · ');
 }
 function paintDup(m,acked){
   var box=$('dupWarn'); if(!box) return;
   if(!m||!m.length){ box.style.display='none'; box.innerHTML=''; return; }
-  var h='<div class="duphead">تنبيه: الإحداثيات دي موجودة في محضر محفوظ</div>';
-  h+='<div class="dupsub">على بعد '+Math.max(1,Math.round(m[0].d))+' متر. يمكن تكون بتعمل محضر مكرر، أو تقصد استكمال أعمال لنفس المكان.</div>';
+  var h='<div class="duphead">تنبيه: في محضر محفوظ مطابق</div>';
+  h+='<div class="dupsub">راجع المحضر(ات) دي قبل ما تكمّل — لو ده نفس العقار، يمكن تعمله استكمال أعمال بدل محضر جديد.</div>';
   m.forEach(function(x){
     var c=x.c;
     h+='<div class="duprow"><div class="dupi"><b>'+esc(c.name||'بدون اسم')+'</b>'
-      +'<span>'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+' &middot; '+fmtStamp(c.savedAt)+(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</span></div>'
+      +'<span>'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+' &middot; '+fmtStamp(c.savedAt)+(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</span>'
+      +'<em>'+whyTxt(x)+'</em></div>'
       +'<button type="button" class="dupopen" data-dup="'+esc(c.id)+'">افتح</button></div>';
   });
   if(acked) h+='<div class="dupok">هتكمّل برغم التنبيه.</div>';
