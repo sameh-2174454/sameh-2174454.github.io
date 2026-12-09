@@ -95,15 +95,12 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
     </div>
 
     <div class="card">
-      <h2 class="step"><i>4</i> التواريخ</h2>
+      <h2 class="step"><i>4</i> تاريخ المعاينة</h2>
       <div class="grid2">
-        <div><label for="dDecision">تاريخ القرار</label><input id="dDecision" type="date"></div>
-        <div><label for="dAnnounce">تاريخ الإعلان</label><input id="dAnnounce" type="date"></div>
         <div><label for="dInspect">تاريخ المعاينة</label><input id="dInspect" type="date"></div>
-        <div><label for="dWrite">تاريخ التحرير</label><input id="dWrite" type="date"></div>
         <div><label for="tm">الساعة (الوقت)</label><input id="tm" type="time"></div>
       </div>
-      <p class="hint">التواريخ بتبدأ بنهارده، وتقدر تغيّر أي واحد فيهم.</p>
+      <p class="hint">تاريخ المعاينة بيبدأ بنهارده، وتقدر تغيّره.</p>
     </div>
   </form>
 
@@ -120,7 +117,7 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
     <canvas class="sheet" id="cv4"></canvas>
   </div>
 
-  <p class="note noprint">الملف بينزل باسم مستندات-كود المتغير.pdf &mdash; أربع ورقات A4 جاهزة للطباعة.</p>
+  <p class="note noprint">الملف بينزل باسم كود المتغير.pdf &mdash; أربع ورقات A4 جاهزة للطباعة.</p>
 </div>
 <script>/* Minimal QR encoder: byte mode, versions 1-10, ECC L/M. Verified against a reference encoder. */
 function qrMatrix(text,ecc,forceMask){
@@ -846,10 +843,7 @@ function readVals(){
   if(!t.dataset.manual) t.value = auto? String(auto) : '';
   v.total=Math.round(parseFloat(t.value)||0);
   v.words=arWords(v.total);
-  v.dDecision=fmtDate($('dDecision').value);
   v.dInspect=fmtDate($('dInspect').value);
-  v.dAnnounce=fmtDate($('dAnnounce').value);
-  v.dWrite=fmtDate($('dWrite').value);
   return v;
 }
 
@@ -1129,7 +1123,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script>
 (function(){
   var d=new Date(), iso=function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-  ['dDecision','dInspect','dAnnounce','dWrite'].forEach(function(id){var el=document.getElementById(id); if(el&&!el.value) el.value=iso(d);});
+  var el=document.getElementById('dInspect'); if(el&&!el.value) el.value=iso(d);
 })();
 </script>
 </body>
