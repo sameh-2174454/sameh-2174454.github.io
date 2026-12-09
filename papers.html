@@ -46,6 +46,13 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
 
 .mapnote{display:none;font-size:13px;color:#a3451f;background:#fdf1ea;border-radius:10px;padding:8px 10px;margin:6px 0 2px}
 .mapnote.on{display:block}
+
+.warnbox{background:#fdecec;color:#8a1f1f;border:1px solid #f3c2c2;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;margin:10px 0}
+#fixTotal{margin-bottom:10px}
+
+.money{position:relative}
+.money span.u{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;color:#5b6b64;pointer-events:none}
+.money input{padding-left:58px}
 </style>
 </head>
 <body>
@@ -75,16 +82,18 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
       <h2 class="step"><i>2</i> المساحة والحساب</h2>
       <div class="grid2">
         <div><label for="sqm">المساحة (م&#178;)</label><input id="sqm" type="number" inputmode="decimal" placeholder="150"></div>
-        <div><label for="rate">سعر المتر (جنيه)</label><input id="rate" type="number" inputmode="decimal" value="300"></div>
+        <div><label for="rate">سعر المتر (جنيه)</label><div class="money"><input id="rate" type="number" inputmode="decimal" value="300"><span class="u">جنيه</span></div></div>
       </div>
       <label for="pct">النسبة (عدد الأدوار)</label>
       <input id="pct" type="number" inputmode="decimal" placeholder="مثال: 5">
-      <label for="fence">السور (متر طولي) &mdash; لو مفيش سور سيبه فاضي</label>
-      <input id="fence" type="number" inputmode="decimal" placeholder="مثال: 120">
+      <div class="grid2">
+        <div><label for="fence">السور (م.ط)</label><input id="fence" type="number" inputmode="decimal" placeholder="سيبه فاضي لو مفيش سور"></div>
+        <div><label for="frate">سعر متر السور (جنيه)</label><div class="money"><input id="frate" type="number" inputmode="decimal" value="75"><span class="u">جنيه</span></div></div>
+      </div>
       <div class="out" id="fenceOut">&mdash;</div>
       <label for="total">الإجمالي (جنيه)</label>
-      <input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي">
-      <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر × النسبة. لو كتبت رقم بنفسك، بنتكلم بيه هو.</p>
+      <div class="money"><input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي"><span class="u">جنيه</span></div>
+      <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر × النسبة + السور. لو كتبت رقم بنفسك بنتكلم بيه، وأي تغيير في الأرقام بيرجّع الحساب لوحده.</p>
       <div class="out" id="wordsOut">&mdash;</div>
     </div>
 
@@ -111,6 +120,8 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
   </form>
 
   <div class="noprint">
+    <p class="warnbox" id="totalWarn" style="display:none"></p>
+    <button class="ghost" id="fixTotal" type="button" style="display:none">رجّع الإجمالي المحسوب</button>
     <button id="dl">تحميل PDF</button>
     <button class="ghost" id="pr">طباعة من المتصفح</button>
     <p id="status"></p>
@@ -838,7 +849,7 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 
 function readVals(){
   var v={}, t;
-  ['name','street','area','desc','code','n','e','tm','pct','fence'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  ['name','street','area','desc','code','n','e','tm','pct','fence','frate'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
   var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
   v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
@@ -850,15 +861,18 @@ function readVals(){
   v.rate=parseFloat($('rate').value)||0;
   var _pct=parseFloat(v.pct); if(!(_pct>0)) _pct=1;
   v.fenceN=parseFloat(v.fence)||0;
-  v.fenceAmt=Math.round(v.fenceN*75);
-  v.fenceTxt=v.fenceN>0? ('سور: '+v.fenceN+' م.ط × 75 جنيه = '+v.fenceAmt+' جنيها') : '';
+  v.frate=parseFloat(v.frate); if(!(v.frate>0)) v.frate=75;
+  v.fenceAmt=Math.round(v.fenceN*v.frate);
+  v.fenceTxt=v.fenceN>0? ('سور: '+v.fenceN+' م.ط × '+v.frate+' جنيه = '+v.fenceAmt+' جنيها') : '';
   v.base=Math.round(v.sqm*v.rate*_pct);
   v.pctTxt=(_pct>1? (' × '+_pct) : '');
-  v.fenceTxt2=(v.fenceN>0? (' + '+v.fenceN+' م.ط × 75 جنيه') : '');
+  v.fenceTxt2=(v.fenceN>0? (' + '+v.fenceN+' م.ط × '+v.frate+' جنيه') : '');
   var auto=v.base+v.fenceAmt;
   t=$('total');
   if(!t.dataset.manual) t.value = auto? String(auto) : '';
-  v.total=Math.round(parseFloat(t.value)||0);
+  v.calc=auto;
+  v.total=t.dataset.manual? Math.round(parseFloat(t.value)||0) : auto;
+  v.mismatch=!!(t.dataset.manual && v.total!==auto);
   v.words=arWords(v.total);
   v.dInspect=fmtDate($('dInspect').value);
   return v;
@@ -1045,10 +1059,16 @@ function render(){
   if(loaded<4) return;
   var v=readVals();
   for(var i=0;i<4;i++) drawPage(i,v);
-  var fo=$('fenceOut'); if(fo) fo.textContent = v.fenceN>0? ('السور: '+v.fenceN+' م.ط × 75 = '+v.fenceAmt+' جنيه') : 'مفيش سور';
+  var fo=$('fenceOut'); if(fo) fo.textContent = v.fenceN>0? ('السور: '+v.fenceN+' م.ط × '+v.frate+' جنيه = '+v.fenceAmt+' جنيه') : 'مفيش سور';
   var do_=$('descOut'); if(do_) do_.textContent = v.desc? ('هيطلع في الورق: '+v.desc) : 'هيطلع في الورق: —';
   var o=$('wordsOut');
   if(o) o.textContent = v.total? '('+v.words+' جنيها ) فقط لا غير' : '—';
+  var warn=$('totalWarn'), fix=$('fixTotal'), dlb=$('dl'), prb=$('pr');
+  if(warn){ warn.style.display = v.mismatch? 'block':'none';
+    if(v.mismatch) warn.textContent = 'الإجمالي اللي كتبته ('+v.total+') مش مطابق للحساب ('+v.calc+'). رجّع المحسوب أو صحّح الأرقام قبل التحميل أو الطباعة.'; }
+  if(fix) fix.style.display = v.mismatch? 'inline-block':'none';
+  if(dlb) dlb.disabled = v.mismatch;
+  if(prb) prb.disabled = v.mismatch;
   var st=$('status');
   if(st){ var miss=[]; if(!v.name)miss.push('الاسم'); if(!v.code)miss.push('كود المتغير'); if(!v.sqm)miss.push('المساحة'); if(!v.n||!v.e)miss.push('الإحداثيات');
     st.textContent = miss.length? ('ناقص: '+miss.join('، ')) : 'جاهز للتحميل'; st.className = miss.length?'warn':'ok'; }
@@ -1090,13 +1110,15 @@ function boot(){
   document.querySelectorAll('input,textarea').forEach(function(el){
     el.addEventListener('input',function(){
       if(el.id==='total') el.dataset.manual='1';
-      if(el.id==='sqm'||el.id==='rate'){ var t=$('total'); if(t) delete t.dataset.manual; }
+      if(['sqm','rate','pct','fence','frate'].indexOf(el.id)>=0){ var t=$('total'); if(t) delete t.dataset.manual; }
       schedule();
       if(el.id==='n'||el.id==='e') scheduleMap();
     });
   });
+  var fx=$('fixTotal');
+  if(fx) fx.addEventListener('click',function(){ var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; } render(); });
   $('dl').addEventListener('click',function(){
-    var b=this; b.disabled=true;
+    var b=this; if(readVals().mismatch){ render(); return; } b.disabled=true;
     mapsFor(readVals()).then(function(){
       setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30);
     });
@@ -1115,7 +1137,7 @@ function afterLoad(){
     $('code').value='1472583';
     $('n').value='31.2001234'; $('e').value='29.9187654';
   }
-  ['sqm','rate','pct','fence'].forEach(function(k){ if(q.get(k)!=null) $(k).value=q.get(k); });
+  ['sqm','rate','pct','fence','frate'].forEach(function(k){ if(q.get(k)!=null) $(k).value=q.get(k); });
   if(q.get('n')) $('n').value=q.get('n');
   if(q.get('e')) $('e').value=q.get('e');
   if(q.get('bare')) document.body.classList.add('bare');
