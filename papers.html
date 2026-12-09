@@ -65,9 +65,10 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
       <input id="street" type="text" autocomplete="off" placeholder="مثال: شارع الجيش">
       <label for="area">الحي / القسم</label>
       <input id="area" type="text" autocomplete="off" placeholder="مثال: العامرية أول">
-      <label for="desc">الوصف</label>
-      <textarea id="desc" placeholder="وصف المخالفة">بناء دور أرضى بدون ترخيص</textarea>
-      <p class="hint">الوصف بيتكتب مكان العبارة المطبوعة في كل ورقة، فخليه بنفس طول العبارة الأصلية.</p>
+      <label for="desc">الدور / بيان المخالفة</label>
+      <input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي أو أول علوي">
+      <p class="hint">اكتب الدور بس. الموقع بيحط "بناء" قبله و"بدون ترخيص" بعده لوحده.</p>
+      <div class="out" id="descOut">&mdash;</div>
     </div>
 
     <div class="card">
@@ -364,7 +365,9 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"lit": "إحداثيات المخالفة", "x2": 338.0, "y": 398.2, "s": 10.45, "t": "ar", "base": 410.5, "max": 68},
  {"lit": "العقار ليس له طابع ديني", "x2": 395.1, "y": 332.0, "s": 9.95, "t": "ar", "base": 343.5, "max": 82},
  {"lit": "أو حكومي أو تراث وغير وارد", "x2": 392.9, "y": 353.2, "s": 9.95, "t": "ar", "base": 364.7, "max": 90},
- {"lit": "بالمجلد التراثي", "x2": 395.1, "y": 366.3, "s": 9.95, "t": "ar", "base": 377.8, "max": 56}],
+ {"lit": "بالمجلد التراثي", "x2": 395.1, "y": 366.3, "s": 9.95, "t": "ar", "base": 377.8, "max": 56},
+ {"white": [184, 681.5, 272, 697.5], "lit": "م/أحمد محمود", "ctr": 224.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110},
+ {"white": [328, 681.5, 398, 697.5], "lit": "م/ميادة محسن", "ctr": 370.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110}],
 [{"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
  {"f": "desc", "x2": 280.8, "y": 171.1, "s": 9.9, "t": "ar", "c": [165, 283], "max": 114, "cy": [174.0, 186.4], "base": 183.2, "b": 1},
@@ -832,6 +835,8 @@ function readVals(){
   var v={}, t;
   ['name','street','area','desc','code','n','e','tm'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
+  var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
+  v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
   var _t=v.tm||'13:00';
   var _p=_t.split(':'); var _h=parseInt(_p[0],10)||0, _mi=_p[1]||'00';
   var _h12=_h%12; if(_h12===0)_h12=12;
@@ -850,7 +855,7 @@ function readVals(){
 function fontStr(op,size){ return (op.b?'bold ':'')+(size*K)+'px '+(op.t==='num'?NUM:AR); }
 
 function drawText(ctx,op,text){
-  var max=op.max||(op.c? (op.x2-op.c[0]-1) : (op.x2-2)), size=op.s, min=Math.max(6,op.s*0.62), w;
+  var max=op.max||(op.ctr!=null? 400 : (op.c? (op.x2-op.c[0]-1) : (op.x2-2))), size=op.s, min=Math.max(6,op.s*0.62), w;
   ctx.direction = (op.t==='ar')?'rtl':'ltr';
   for(;;){
     ctx.font=fontStr(op,size);
@@ -858,10 +863,10 @@ function drawText(ctx,op,text){
     if(w<=max||size<=min) break;
     size-=0.15;
   }
-  ctx.textAlign='right';
+  ctx.textAlign=(op.ctr!=null?'center':'right');
   ctx.textBaseline='alphabetic';
   ctx.fillStyle='#101010';
-  ctx.fillText(text, op.x2*K, (op.base||op.y+op.s*0.80)*K);
+  ctx.fillText(text, (op.ctr!=null?op.ctr:op.x2)*K, (op.base||op.y+op.s*0.80)*K);
   op._fit=[size,w];
 }
 
@@ -1005,6 +1010,7 @@ function drawPage(i,v,target){
   if(mm&&bk){ ctx.fillStyle='rgba(255,255,255,0.93)'; ctx.fillRect(bk[0]*K, bk[1]*K, (bk[2]-bk[0])*K, (bk[3]-bk[1])*K); }
   for(j=0;j<ops.length;j++){
     op=ops[j];
+    if(op.white){ ctx.fillStyle='#fff'; ctx.fillRect(op.white[0]*K, op.white[1]*K, (op.white[2]-op.white[0])*K, (op.white[3]-op.white[1])*K); }
     if(op.dots){
       ctx.fillStyle='#111';
       for(var dx=op.dots[0];dx<op.dots[1];dx+=1.55)
@@ -1027,6 +1033,7 @@ function render(){
   if(loaded<4) return;
   var v=readVals();
   for(var i=0;i<4;i++) drawPage(i,v);
+  var do_=$('descOut'); if(do_) do_.textContent = v.desc? ('هيطلع في الورق: '+v.desc) : 'هيطلع في الورق: —';
   var o=$('wordsOut');
   if(o) o.textContent = v.total? '('+v.words+' جنيها ) فقط لا غير' : '—';
   var st=$('status');
@@ -1090,7 +1097,7 @@ function afterLoad(){
     $('name').value='محمد أحمد السيد';
     $('street').value='شارع الجيش';
     $('area').value='العامرية أول';
-    $('desc').value='بناء دور أرضى بدون ترخيص';
+    $('desc').value='دور أرضى';
     $('sqm').value='150'; $('rate').value='300';
     $('code').value='1472583';
     $('n').value='31.2001234'; $('e').value='29.9187654';
