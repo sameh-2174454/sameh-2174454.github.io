@@ -65,10 +65,8 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
       <input id="street" type="text" autocomplete="off" placeholder="مثال: شارع الجيش">
       <label for="area">الحي / القسم</label>
       <input id="area" type="text" autocomplete="off" placeholder="مثال: العامرية أول">
-      <div class="grid2">
-        <div><label for="desc">الدور / بيان المخالفة</label><input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي"></div>
-        <div><label for="floors">عدد الأدوار</label><input id="floors" type="number" inputmode="numeric" placeholder="مثال: 3"></div>
-      </div>
+      <label for="desc">الدور / بيان المخالفة</label>
+      <input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي">
       <p class="hint">اكتب الدور بس. الموقع بيحط "بناء" قبله و"بدون ترخيص" بعده لوحده.</p>
       <div class="out" id="descOut">&mdash;</div>
     </div>
@@ -79,12 +77,11 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
         <div><label for="sqm">المساحة (م&#178;)</label><input id="sqm" type="number" inputmode="decimal" placeholder="150"></div>
         <div><label for="rate">سعر المتر (جنيه)</label><input id="rate" type="number" inputmode="decimal" value="300"></div>
       </div>
-      <label for="pct">النسبة (%)</label>
+      <label for="pct">النسبة (عدد الأدوار)</label>
       <input id="pct" type="number" inputmode="decimal" placeholder="مثال: 5">
-      <p class="hint">النسبة مش بتغيّر الإجمالي دلوقتي.</p>
       <label for="total">الإجمالي (جنيه)</label>
       <input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي">
-      <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر. لو كتبت رقم بنفسك، بنتكلم بيه هو.</p>
+      <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر × النسبة. لو كتبت رقم بنفسك، بنتكلم بيه هو.</p>
       <div class="out" id="wordsOut">&mdash;</div>
     </div>
 
@@ -838,7 +835,7 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 
 function readVals(){
   var v={}, t;
-  ['name','street','area','desc','code','n','e','tm'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  ['name','street','area','desc','code','n','e','tm','pct'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
   var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
   v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
@@ -848,7 +845,8 @@ function readVals(){
   v.tm=_h12+':'+_mi+' '+(_h<12?'\u0635':'\u0638');
   v.sqm=parseFloat($('sqm').value)||0;
   v.rate=parseFloat($('rate').value)||0;
-  var auto=Math.round(v.sqm*v.rate);
+  var _pct=parseFloat(v.pct); if(!(_pct>0)) _pct=1;
+  var auto=Math.round(v.sqm*v.rate*_pct);
   t=$('total');
   if(!t.dataset.manual) t.value = auto? String(auto) : '';
   v.total=Math.round(parseFloat(t.value)||0);
@@ -1103,7 +1101,7 @@ function afterLoad(){
     $('street').value='شارع الجيش';
     $('area').value='العامرية أول';
     $('desc').value='دور أرضى';
-    $('sqm').value='150'; $('rate').value='300';
+    $('sqm').value='150'; $('rate').value='300'; $('pct').value='5';
     $('code').value='1472583';
     $('n').value='31.2001234'; $('e').value='29.9187654';
   }
