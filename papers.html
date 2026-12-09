@@ -43,6 +43,9 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
   .sheet{width:210mm;height:297mm;margin:0;border:0;border-radius:0;page-break-after:always;break-after:page}
   .sheet:last-child{page-break-after:auto;break-after:auto}
 }
+
+.mapnote{display:none;font-size:13px;color:#a3451f;background:#fdf1ea;border-radius:10px;padding:8px 10px;margin:6px 0 2px}
+.mapnote.on{display:block}
 </style>
 </head>
 <body>
@@ -85,6 +88,7 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
         <div><label for="n">خط العرض N</label><input id="n" type="text" inputmode="decimal" placeholder="31.2001234"></div>
         <div><label for="e">خط الطول E</label><input id="e" type="text" inputmode="decimal" placeholder="29.9187654"></div>
       </div>
+      <p class="mapnote" id="mapNote">تعذر إنشاء الخريطة من الإحداثيات، تم استخدام الخريطة الأصلية.</p>
       <label for="code">كود المتغير</label>
       <input id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="1472583">
       <p class="hint">الكود بيتكتب في الورقة الأولى والتانية والتالتة، واسم ملف الـ PDF بيبقى عليه.</p>
@@ -356,9 +360,9 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "desc", "x2": 516.3, "y": 523.4, "s": 9.9, "t": "ar", "c": [403, 518], "max": 113, "cy": [526.3, 539.1], "dots": [403, 518, 537.2], "base": 535.9, "b": 1},
  {"f": "n", "x2": 335.8, "y": 420.2, "s": 10.67, "t": "num", "b": 1, "c": [282, 338], "cy": [423.1, 436.6], "base": 435.2},
  {"f": "e", "x2": 251.5, "y": 420.2, "s": 10.67, "t": "num", "b": 1, "c": [198, 253], "cy": [423.1, 436.6], "base": 435.2},
- {"f": "dDecision", "x2": 336.0, "y": 459.7, "s": 12, "t": "num", "c": [272, 338], "cy": [462.3, 474.7], "base": 473.2},
- {"f": "dAnnounce", "x2": 191.0, "y": 459.7, "s": 12, "t": "num", "c": [116, 193], "cy": [462.3, 474.7], "base": 473.2},
- {"f": "dDecision", "x2": 338.0, "y": 476.6, "s": 12, "t": "num", "c": [270, 340], "cy": [479.2, 491.6], "base": 490.1},
+ {"c": [272, 338], "cy": [462.3, 474.7]},
+ {"c": [116, 193], "cy": [462.3, 474.7]},
+ {"c": [270, 340], "cy": [479.2, 491.6]},
  {"qr": [414.0, 355.0, 76.7, 76.3], "qc": [411, 493, 352, 433]}],
 [{"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
@@ -368,7 +372,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "n", "x2": 176.2, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [122, 179], "cy": [342.7, 351.5], "base": 350.1},
  {"f": "e", "x2": 91.9, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [38, 94], "cy": [342.7, 351.5], "base": 350.1},
  {"f": "name", "x2": 376.7, "y": 411.0, "s": 12, "t": "ar", "c": [281, 378], "cy": [413.2, 427.0], "base": 423.3},
- {"f": "dWrite", "x2": 342.0, "y": 806.2, "s": 12, "t": "num", "c": [303, 344], "cy": [807.3, 818.3], "base": 816.8},
+ {"c": [303, 344], "cy": [807.3, 818.3]},
  {"qr": [36.7, 356.4, 76.7, 45.9], "qc": [41, 113, 359.5, 402.5]},
  {"f": "tm", "x2": 372.0, "s": 12, "t": "ar", "c": [350, 374], "cy": [90.0, 99.6], "base": 98.1, "max": 60}],
 [{"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
@@ -823,6 +827,7 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 function readVals(){
   var v={}, t;
   ['name','street','area','desc','code','n','e','tm'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
   var _t=v.tm||'13:00';
   var _p=_t.split(':'); var _h=parseInt(_p[0],10)||0, _mi=_p[1]||'00';
   var _h12=_h%12; if(_h12===0)_h12=12;
@@ -876,6 +881,100 @@ function drawQR(ctx,op,v){
   ctx.drawImage(off,Math.round((op.qr[0]+(op.qr[2]-side)/2)*K),Math.round((op.qr[1]+(op.qr[3]-side)/2)*K));
 }
 
+
+/* ---- generated map from coordinates (OpenStreetMap raster tiles) ---- */
+var MAPBOX={1:[[30.6,323.4,393.6,435.1]],2:[[22.1,205.6,183.4,311.2]],
+            3:[[52.2,329.8,419.0,442.0]],4:[[24.7,221.0,185.9,325.2],[32.2,589.0,193.5,693.2]]};
+var MAPZ=16, MAPRES=4, maps={}, mapSig=null, mapJobs=null, mapFail=false, mapTimer=null, mapCache={};
+
+function lon2x(lon,z){ lon=parseFloat(lon); return (lon+180)/360*256*Math.pow(2,z); }
+function lat2y(lat,z){ lat=parseFloat(lat); var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); }
+
+function loadTile(z,x,y){
+  return new Promise(function(res,rej){
+    var im=new Image();
+    im.crossOrigin='anonymous';
+    im.onload=function(){ res(im); };
+    im.onerror=function(){ rej(new Error('tile')); };
+    im.src='https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';
+  });
+}
+
+function drawPin(g,px,py,w){
+  var r=Math.max(7,Math.round(w*0.011));
+  g.beginPath();
+  g.moveTo(px,py);
+  g.bezierCurveTo(px-r*0.9,py-r*1.5, px-r,py-r*2.4, px,py-r*2.4);
+  g.bezierCurveTo(px+r,py-r*2.4, px+r*0.9,py-r*1.5, px,py);
+  g.closePath();
+  g.fillStyle='#d92b2b'; g.fill();
+  g.lineWidth=Math.max(1.5,r*0.2); g.strokeStyle='#ffffff'; g.stroke();
+  g.beginPath(); g.arc(px,py-r*1.58,r*0.40,0,Math.PI*2); g.fillStyle='#ffffff'; g.fill();
+}
+
+function mapFor(n,e,wpt,hpt){
+  var key=MAPZ+'|'+Math.round(wpt*10)+'x'+Math.round(hpt*10)+'|'+n+'|'+e;
+  if(mapCache[key]) return Promise.resolve(mapCache[key]);
+  var px=Math.round(wpt*MAPRES), py=Math.round(hpt*MAPRES);
+  var cx=lon2x(e,MAPZ), cy=lat2y(n,MAPZ);
+  var left=cx-px/2, top=cy-py/2;
+  var tx0=Math.floor(left/256), tx1=Math.floor((left+px)/256);
+  var ty0=Math.floor(top/256), ty1=Math.floor((top+py)/256);
+  var jobs=[], tiles={};
+  for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++){
+    (function(tx,ty){ jobs.push(loadTile(MAPZ,tx,ty).then(function(im){ tiles[tx+'_'+ty]=im; })); })(tx,ty);
+  }
+  return Promise.all(jobs).then(function(){
+    var c=document.createElement('canvas'); c.width=px; c.height=py;
+    var g=c.getContext('2d');
+    g.fillStyle='#eeeeee'; g.fillRect(0,0,px,py);
+    for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++){
+      var im=tiles[tx+'_'+ty];
+      if(im) g.drawImage(im, Math.round(tx*256-left), Math.round(ty*256-top));
+    }
+    drawPin(g, px/2, py/2, px);
+    var fs=Math.max(11,Math.round(px*0.0105));
+    g.font=fs+'px Arial,sans-serif'; g.textAlign='right'; g.textBaseline='bottom';
+    g.lineWidth=Math.max(2,Math.round(fs*0.22)); g.strokeStyle='rgba(255,255,255,0.92)';
+    g.strokeText('\u00a9 OpenStreetMap', px-fs*0.35, py-fs*0.30);
+    g.fillStyle='#3b4a45'; g.fillText('\u00a9 OpenStreetMap', px-fs*0.35, py-fs*0.30);
+    mapCache[key]=c;
+    return c;
+  }).catch(function(){ return null; });
+}
+
+function mapNote(on){
+  var el=$('mapNote'); if(!el) return;
+  if(on){ el.classList.add('on'); } else { el.classList.remove('on'); }
+}
+
+function mapsFor(v){
+  var n=parseFloat(v.n), e=parseFloat(v.e);
+  var sig=isFinite(n)&&isFinite(e) ? (n+'|'+e) : '';
+  if(sig===mapSig && mapJobs) return mapJobs;
+  mapSig=sig;
+  if(!sig){ maps={}; mapFail=false; mapNote(false); mapJobs=Promise.resolve(false); return mapJobs; }
+  var nm={}, jobs=[], fails=0;
+  for(var i=1;i<=4;i++){
+    nm[i]=[];
+    for(var k=0;k<MAPBOX[i].length;k++){
+      var b=MAPBOX[i][k], w=b[2]-b[0], h=b[3]-b[1];
+      (function(i,k,w,h){ jobs.push(mapFor(v.n.replace(/\\s+/g,''), v.e.replace(/\\s+/g,''), w, h).then(function(c){ if(c) nm[i][k]=c; else fails++; })); })(i,k,w,h);
+    }
+  }
+  maps={};
+  mapJobs=Promise.all(jobs).then(function(){
+    maps=nm; mapFail=fails>0; mapNote(mapFail); render();
+    return !mapFail;
+  });
+  return mapJobs;
+}
+
+function scheduleMap(){
+  clearTimeout(mapTimer);
+  mapTimer=setTimeout(function(){ mapsFor(readVals()); }, 1100);
+}
+
 function drawPage(i,v,target){
   var cv=target||cvs[i], ctx=cv.getContext('2d'), ops=OPS[i], op, j, cy;
   ctx.setTransform(1,0,0,1,0,0);
@@ -897,6 +996,8 @@ function drawPage(i,v,target){
     ctx.fillStyle='#fff';
     ctx.fillRect(op.c[0]*K, cy[0]*K, (op.c[1]-op.c[0])*K, (cy[1]-cy[0])*K);
   }
+  var mb=MAPBOX[i+1], mm=maps[i+1];
+  if(mb&&mm) for(j=0;j<mb.length;j++){ var bx=mb[j]; if(mm[j]) ctx.drawImage(mm[j], bx[0]*K, bx[1]*K, (bx[2]-bx[0])*K, (bx[3]-bx[1])*K); }
   for(j=0;j<ops.length;j++){
     op=ops[j];
     if(op.dots){
@@ -966,9 +1067,15 @@ function boot(){
       if(el.id==='total') el.dataset.manual='1';
       if(el.id==='sqm'||el.id==='rate'){ var t=$('total'); if(t) delete t.dataset.manual; }
       schedule();
+      if(el.id==='n'||el.id==='e') scheduleMap();
     });
   });
-  $('dl').addEventListener('click',function(){ var b=this; b.disabled=true; setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30); });
+  $('dl').addEventListener('click',function(){
+    var b=this; b.disabled=true;
+    mapsFor(readVals()).then(function(){
+      setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30);
+    });
+  });
   $('pr').addEventListener('click',function(){ window.print(); });
 }
 
@@ -983,19 +1090,24 @@ function afterLoad(){
     $('code').value='1472583';
     $('n').value='31.2001234'; $('e').value='29.9187654';
   }
+  if(q.get('n')) $('n').value=q.get('n');
+  if(q.get('e')) $('e').value=q.get('e');
   if(q.get('bare')) document.body.classList.add('bare');
   if(q.get('dpi')){ setDpi(parseInt(q.get('dpi'),10)||200); for(var k=0;k<4;k++){ cvs[k].width=CW; cvs[k].height=CH; } }
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ render(); setTimeout(render,60); }); }
   render();
   setTimeout(render,120);
-  window.__render=render; window.__makePDF=makePDF;
+  window.__render=render; window.__makePDF=makePDF; window.__maps=mapsFor;
+  mapsFor(readVals());
   if(q.get('pdf')){
     setTimeout(function(){
+      mapsFor(readVals()).then(function(){ setTimeout(function(){
       var r=makePDF();
       var a=document.createElement('a'); a.id='pdfout';
       a.href=r.doc.output('datauristring'); a.download=r.name;
       a.textContent='PDF'; document.body.appendChild(a);
       document.title='PDFREADY';
+      },300); });
     },400);
   }
 }
