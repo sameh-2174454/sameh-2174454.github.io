@@ -1296,13 +1296,13 @@ function syncDelCase(r){
 }
 function syncPullCases(){
   var last=0; try{ last=Number(localStorage.getItem(PULL_KEY)||0); }catch(e){}
-  if(Date.now()-last < 120000) return Promise.resolve(0);
+  if(Date.now()-last < 60000) return Promise.resolve(0);
   if(navigator.onLine===false) return Promise.resolve(0);
-  try{ localStorage.setItem(PULL_KEY,String(Date.now())); }catch(e){}
   return syncCtx().then(function(c){
     if(!c) return 0;
     return fetch(SYNC_BASE+'/i/'+c.id+'/cases',{cache:'no-store'}).then(function(r){
       if(!r.ok) return 0;
+      try{ localStorage.setItem(PULL_KEY,String(Date.now())); }catch(e){}
       return r.json().then(function(j){
         var list=(j&&j.cases)||[], all=storeAll(), have={}, i;
         for(i=0;i<all.length;i++) if(all[i].sid) have[all[i].sid]=1;
