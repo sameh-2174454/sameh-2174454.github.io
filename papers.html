@@ -65,8 +65,10 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
       <input id="street" type="text" autocomplete="off" placeholder="مثال: شارع الجيش">
       <label for="area">الحي / القسم</label>
       <input id="area" type="text" autocomplete="off" placeholder="مثال: العامرية أول">
-      <label for="desc">الدور / بيان المخالفة</label>
-      <input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي أو أول علوي">
+      <div class="grid2">
+        <div><label for="desc">الدور / بيان المخالفة</label><input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي"></div>
+        <div><label for="floors">عدد الأدوار</label><input id="floors" type="number" inputmode="numeric" placeholder="مثال: 3"></div>
+      </div>
       <p class="hint">اكتب الدور بس. الموقع بيحط "بناء" قبله و"بدون ترخيص" بعده لوحده.</p>
       <div class="out" id="descOut">&mdash;</div>
     </div>
@@ -77,6 +79,9 @@ body.bare .sheet{margin:0;border:0;border-radius:0;width:210mm;height:297mm;disp
         <div><label for="sqm">المساحة (م&#178;)</label><input id="sqm" type="number" inputmode="decimal" placeholder="150"></div>
         <div><label for="rate">سعر المتر (جنيه)</label><input id="rate" type="number" inputmode="decimal" value="300"></div>
       </div>
+      <label for="pct">النسبة (%)</label>
+      <input id="pct" type="number" inputmode="decimal" placeholder="مثال: 5">
+      <p class="hint">النسبة مش بتغيّر الإجمالي دلوقتي.</p>
       <label for="total">الإجمالي (جنيه)</label>
       <input id="total" type="number" inputmode="decimal" placeholder="بيتحسب تلقائي">
       <p class="hint">الإجمالي بيتحسب من المساحة × سعر المتر. لو كتبت رقم بنفسك، بنتكلم بيه هو.</p>
