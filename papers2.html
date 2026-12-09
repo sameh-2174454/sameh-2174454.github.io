@@ -73,6 +73,20 @@ button.qdel:active{background:#fdecec;color:#8a1f1f}
 .editbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.mini{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 12px;border-radius:10px;background:#1a7f5a;color:#fff;box-shadow:none}
 #saveMsg{text-align:center;font-size:13px;margin:8px 0 0;color:#155f45;min-height:1em}
+
+/* ---- تنبيه تكرار الإحداثيات ---- */
+.dupbox{background:#fff7e6;border:2px solid #e6b34a;border-radius:14px;padding:12px 14px;margin:0 0 12px;text-align:right}
+.duphead{font-weight:bold;font-size:16px;color:#8a5a00}
+.dupsub{font-size:14px;color:#7a5b1f;margin-top:4px;line-height:1.6}
+.duprow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px;margin-top:8px;border:1px solid #f0dcae}
+.dupi{flex:1;min-width:0}
+.dupi b{display:block;font-size:15px;color:#2a2a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dupi span{font-size:13px;color:#6a6047}
+button.dupopen{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 14px;border-radius:10px;background:#1a7f5a;color:#fff;box-shadow:none}
+.dupbtns{display:flex;gap:8px;margin-top:10px}
+button.dupgo{flex:1;font-size:16px;padding:12px;background:#b8860b;box-shadow:none}
+button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#fff;color:#7a5b1f;border:2px solid #d8b46a;box-shadow:none}
+.dupok{margin-top:10px;font-size:14px;font-weight:bold;color:#8a5a00;background:#ffefcc;border-radius:10px;padding:8px 10px;text-align:center}
 </style>
 </head>
 <body>
@@ -154,6 +168,7 @@ button.mini{width:auto;flex:none;font-size:14px;font-weight:bold;padding:8px 12p
       <span id="editTxt"></span>
       <button class="mini" id="newCase" type="button">محضر جديد</button>
     </div>
+    <div class="dupbox" id="dupWarn" style="display:none"></div>
     <p class="warnbox" id="totalWarn" style="display:none"></p>
     <button class="ghost" id="fixTotal" type="button" style="display:none">رجّع الإجمالي المحسوب</button>
     <button id="dl">تحميل PDF</button>
@@ -1192,7 +1207,7 @@ function applyCase(c){
   var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm'];
   ids.forEach(function(k){ var el=$(k); if(el) el.value = c[k]==null? '' : c[k]; });
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
-  CURID=c.id; render();
+  CURID=c.id; dupReset(); render();
   if(c.total){ var v=readVals(); if(String(c.total)!==String(v.calc)){ t.value=c.total; t.dataset.manual='1'; render(); } }
   updEditBar();
   if($('qList')) $('qList').style.display='none';
@@ -1208,7 +1223,7 @@ function newCase(){
   var d=new Date(), p=function(x){return String(x).padStart(2,'0')};
   var di=$('dInspect'); if(di) di.value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
   var tm=$('tm'); if(tm) tm.value='13:00';
-  CURID=null; updEditBar(); render(); msg('محضر جديد فاضي.');
+  CURID=null; dupReset(); updEditBar(); render(); msg('محضر جديد فاضي.');
   try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
 }
 
@@ -1348,10 +1363,68 @@ function initStore(){
       for(var i=0;i<all.length;i++) if(all[i].id===id){ applyCase(all[i]); break; } }
   });
   document.addEventListener('click',function(e){ if(box && !e.target.closest('.searchcard')) box.style.display='none'; });
-  var sb=$('saveBtn'); if(sb) sb.addEventListener('click',function(){ saveCase(); });
+  var sb=$('saveBtn'); if(sb) sb.addEventListener('click',function(){ if(!dupGate('saveBtn')) return; saveCase(); });
+  var dw=$('dupWarn');
+  if(dw) dw.addEventListener('click',function(e){
+    var t2=e.target;
+    if(t2.id==='dupGo'){ dupAckKey=coordKey(); var a=dupPending; dupPending=null; if(a&&$(a)) $(a).click(); return; }
+    if(t2.id==='dupNo'){ dupPending=null; paintDup([],false); msg('اتلغى.'); return; }
+    var o=t2.getAttribute? t2.getAttribute('data-dup'):null;
+    if(o){ var all=storeAll(); for(var i=0;i<all.length;i++) if(all[i].id===o){ applyCase(all[i]); break; } }
+  });
   var nc=$('newCase'); if(nc) nc.addEventListener('click',newCase);
   paintList('');
 }
+
+
+/* ================= تنبيه تكرار الإحداثيات ================= */
+var DUP_M = 10;                 /* المسافة بالمسطرة (متر) اللي تحتها يعتبر نفس المكان */
+var dupAckKey = null, dupPending = null;
+
+function metersBetween(la1,lo1,la2,lo2){
+  var R=6371000, r=Math.PI/180;
+  var dLa=(la2-la1)*r, dLo=(lo2-lo1)*r;
+  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function coordKey(){ return String($('n').value||'').trim()+','+String($('e').value||'').trim(); }
+function dupMatches(){
+  var n=parseFloat($('n').value), e=parseFloat($('e').value);
+  if(!isFinite(n)||!isFinite(e)||!n||!e) return [];
+  var all=storeAll(), out=[], i;
+  for(i=0;i<all.length;i++){
+    var c=all[i];
+    if(CURID && c.id===CURID) continue;
+    var cn=parseFloat(c.n), ce=parseFloat(c.e);
+    if(!isFinite(cn)||!isFinite(ce)||!cn||!ce) continue;
+    var d=metersBetween(n,e,cn,ce);
+    if(d<=DUP_M) out.push({c:c,d:d});
+  }
+  out.sort(function(a,b){ return a.d-b.d; });
+  return out;
+}
+function paintDup(m,acked){
+  var box=$('dupWarn'); if(!box) return;
+  if(!m||!m.length){ box.style.display='none'; box.innerHTML=''; return; }
+  var h='<div class="duphead">تنبيه: الإحداثيات دي موجودة في محضر محفوظ</div>';
+  h+='<div class="dupsub">على بعد '+Math.max(1,Math.round(m[0].d))+' متر. يمكن تكون بتعمل محضر مكرر، أو تقصد استكمال أعمال لنفس المكان.</div>';
+  m.forEach(function(x){
+    var c=x.c;
+    h+='<div class="duprow"><div class="dupi"><b>'+esc(c.name||'بدون اسم')+'</b>'
+      +'<span>'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+' &middot; '+fmtStamp(c.savedAt)+(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</span></div>'
+      +'<button type="button" class="dupopen" data-dup="'+esc(c.id)+'">افتح</button></div>';
+  });
+  if(acked) h+='<div class="dupok">هتكمّل برغم التنبيه.</div>';
+  else h+='<div class="dupbtns"><button type="button" class="dupgo" id="dupGo">كمّل برغم التنبيه</button><button type="button" class="dupno" id="dupNo">إلغاء</button></div>';
+  box.innerHTML=h; box.style.display='block';
+}
+function dupGate(action){
+  var m=dupMatches();
+  if(!m.length){ dupPending=null; return true; }
+  if(dupAckKey===coordKey()){ paintDup(m,true); return true; }
+  dupPending=action; paintDup(m,false); return false;
+}
+function dupReset(){ dupAckKey=null; dupPending=null; paintDup([],false); }
 
 function boot(){
   var i;
@@ -1369,19 +1442,19 @@ function boot(){
       if(el.id==='total') el.dataset.manual='1';
       if(['sqm','rate','pct','fence','frate'].indexOf(el.id)>=0){ var t=$('total'); if(t) delete t.dataset.manual; }
       schedule();
-      if(el.id==='n'||el.id==='e') scheduleMap();
+      if(el.id==='n'||el.id==='e'){ scheduleMap(); dupReset(); }
     });
   });
   var fx=$('fixTotal');
   if(fx) fx.addEventListener('click',function(){ var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; } render(); });
   initStore();
   $('dl').addEventListener('click',function(){
-    var b=this; if(readVals().mismatch){ render(); return; } saveCase(); b.disabled=true;
+    var b=this; if(readVals().mismatch){ render(); return; } if(!dupGate('dl')) return; saveCase(); b.disabled=true;
     mapsFor(readVals()).then(function(){
       setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30);
     });
   });
-  $('pr').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } saveCase(); window.print(); });
+  $('pr').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } if(!dupGate('pr')) return; saveCase(); window.print(); });
 }
 
 function afterLoad(){
