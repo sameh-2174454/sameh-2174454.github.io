@@ -466,7 +466,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"cover": [171, 216, 409, 429], "ifFilled": "nid"},
  {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88},
  {"white": [454.8, 117.4, 513.2, 131.6], "f": "eng", "s": 11.7, "b": 1, "t": "ar", "base": 128.0, "max": 57.0, "dots": [454.8, 513.2, 128.3], "dstep": 2.97, "dw": 1.15, "dh": 0.95, "dphase": 405.0, "ctr": 484.0, "x2": 511.9},
- {"white": [510.0, 754.4, 545.2, 764.4], "f": "eng", "x2": 544.1, "s": 7.8, "b": 1, "t": "ar", "base": 761.1, "max": 39.1}],
+ {"white": [510.0, 754.4, 545.2, 764.4], "f": "eng", "x2": 544.1, "s": 8.9, "b": 1, "t": "ar", "base": 761.1, "max": 40}],
 [{"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
  {"f": "dInspect", "x2": 517.9, "y": 90.1, "s": 12, "t": "num", "c": [463, 520], "cy": [93.0, 102.2], "base": 100.7},
  {"f": "name", "x2": 547.0, "y": 178.2, "s": 12, "t": "ar", "c": [459, 549], "cy": [180.4, 193.2], "base": 189.5},
@@ -474,7 +474,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "area", "x2": 496.7, "y": 221.6, "s": 12, "t": "ar", "c": [452, 499], "cy": [224.2, 236.6], "base": 232.9},
  {"f": "street", "x2": 448.0, "y": 279.6, "s": 12, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9},
  {"f": "area", "x2": 291.6, "y": 279.6, "s": 12, "t": "ar", "c": [247, 294], "cy": [281.8, 294.2], "base": 290.5},
- {"f": "desc", "x2": 235.7, "y": 490.7, "s": 11.2, "t": "ar", "c": [102, 238], "max": 133, "cy": [494.3, 508.9], "base": 505.4, "b": 1},
+ {"f": "desc", "x2": 235.7, "y": 490.7, "s": 11.2, "t": "ar", "max": 133, "base": 505.4, "b": 1, "covfit": 1},
  {"f": "sqm", "x2": 388.8, "s": 13.0, "t": "ar", "b": 0, "base": 549.5, "c": [95, 400], "cy": [533.0, 556.0], "max": 285, "extra": [{"lit": " متر مربع × "}, {"f": "rate"}, {"f": "pctTxt"}, {"f": "fenceTxt2"}, {"lit": " = "}, {"f": "total"}, {"lit": " جنيها"}]},
  {"f": "total", "x2": 348.6, "y": 562.2, "s": 14, "t": "num", "c": [310, 351], "cy": [566.2, 577.2], "base": 575.6},
  {"f": "words", "x2": 277.6, "y": 562.2, "s": 12.6, "t": "ar", "pre": "(", "suf": " جنيها ) فقط لا غير", "c": [105, 279], "max": 172, "cy": [565.1, 580.0], "base": 576.2},
@@ -966,6 +966,10 @@ function drawText(ctx,op,text){
     w=ctx.measureText(text).width/K;
     if(w<=max||size<=min) break;
     size-=0.15;
+  }
+  if(op.covfit){
+    var wx=w+2.6, cy0=(op.cy?op.cy[0]:op.base-op.s*1.05), cy1=(op.cy?op.cy[1]:op.base+op.s*0.42);
+    ctx.fillStyle='#fff'; ctx.fillRect((op.x2-wx)*K, cy0*K, wx*K, (cy1-cy0)*K);
   }
   ctx.textAlign=(op.ctr!=null?'center':'right');
   ctx.textBaseline='alphabetic';
