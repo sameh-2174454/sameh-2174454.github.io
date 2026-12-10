@@ -436,7 +436,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "name", "x2": 538.6, "y": 184.5, "s": 12, "t": "ar", "c": [442, 540], "cy": [187.1, 200.9], "base": 197.2},
  {"f": "street", "x2": 411.7, "y": 201.5, "s": 12, "t": "ar", "c": [358, 413], "cy": [204.1, 217.5], "base": 213.8},
  {"f": "area", "x2": 517.2, "y": 218.3, "s": 12, "t": "ar", "c": [469, 519], "cy": [220.9, 234.3], "base": 230.6},
- {"f": "desc", "x2": 516.3, "y": 523.4, "s": 9.9, "t": "ar", "c": [403, 518], "max": 113, "cy": [526.3, 539.1], "dots": [403, 518, 537.2], "base": 535.9, "b": 1},
+ {"f": "desc", "pre": "قام المخالف ب", "suf": " علماً بأن العقار بدون ترخيص مخالفاً بذلك المادة (39) من القانون 119 لسنة 2008 و لائحته التنفيذية و طبقاً للمادة 60 من القانون ذاته يتم إزالة الأعمال المخالفة فور صدور القرار و ما يستجد من أعمال و إخلاؤه في حال شغله بالسكان .", "t": "ar", "b": 1, "para": 1, "s": 10.4, "minS": 8.0, "maxLines": 2, "x1": 17.0, "x2": 567.4, "base": 533.8, "lh": 16.8, "wbox": [4, 520.5, 591, 556.2], "dotsY": [537.4, 554.2], "dstep": 3.09, "dw": 1.44, "dh": 0.9},
  {"c": [272, 338], "cy": [462.3, 474.7]},
  {"c": [116, 193], "cy": [462.3, 474.7]},
  {"c": [270, 340], "cy": [479.2, 491.6]},
@@ -978,6 +978,45 @@ function drawText(ctx,op,text){
   op._fit=[size,w];
 }
 
+function wrapWords(ctx,op,text,size,W){
+  var words=text.split(/ +/).filter(function(w){return w.length;}), lines=[], cur='';
+  ctx.font=fontStr(op,size); ctx.direction=(op.t==='ar')?'rtl':'ltr';
+  for(var i=0;i<words.length;i++){
+    var t=cur? (cur+' '+words[i]) : words[i];
+    if(cur && ctx.measureText(t).width/K>W){ lines.push(cur); cur=words[i]; }
+    else cur=t;
+  }
+  if(cur) lines.push(cur);
+  return lines;
+}
+
+function drawPara(ctx,op,v){
+  var text=((op.pre||'')+(v[op.f]||'')+(op.suf||'')).replace(/\s+/g,' ').trim();
+  if(!text) return;
+  text=text.replace(/(^| )\u0648 (?=\S)/g, '$1\u0648\u00a0');
+  var x1=op.x1, x2=op.x2, W=x2-x1, maxL=op.maxLines||2;
+  var size=op.s, min=op.minS||8.2, lines=[], i;
+  for(;;){
+    lines=wrapWords(ctx,op,text,size,W);
+    if(lines.length<=maxL || size<=min) break;
+    size-=0.1;
+  }
+  if(op.wbox){ ctx.fillStyle='#fff'; ctx.fillRect(op.wbox[0]*K,op.wbox[1]*K,(op.wbox[2]-op.wbox[0])*K,(op.wbox[3]-op.wbox[1])*K); }
+  ctx.textAlign='right'; ctx.textBaseline='alphabetic'; ctx.fillStyle='#101010';
+  for(i=0;i<lines.length;i++) ctx.fillText(lines[i], x2*K, (op.base+i*op.lh)*K);
+  if(op.dotsY){
+    var dst=op.dstep||3.09, ddw=op.dw||1.44, ddh=op.dh||0.9;
+    ctx.fillStyle='#111';
+    for(i=0;i<op.dotsY.length;i++){
+      var dy=op.dotsY[i];
+      if(op.base+i*op.lh > dy) continue;
+      for(var dx=x1;dx<x2;dx+=dst) ctx.fillRect(dx*K, dy*K, ddw*K, ddh*K);
+    }
+  }
+  op._fit=[size,lines.length];
+  if(typeof window!=='undefined') window.__paraFit={size:size,lines:lines.length,w:lines.map(function(l){return ctx.measureText(l).width/K;})};
+}
+
 function drawQR(ctx,op,v){
   var n=(v.n||'').replace(/\s+/g,''), e=(v.e||'').replace(/\s+/g,'');
   if(!n||!e) return;
@@ -1131,6 +1170,7 @@ function drawPage(i,v,target){
       for(var dx=dx0;dx<op.dots[1];dx+=dst)
         ctx.fillRect(dx*K, op.dots[2]*K, ddw*K, ddh*K);
     }
+    if(op.para){ drawPara(ctx,op,v); continue; }
     if(op.qr){ drawQR(ctx,op,v); continue; }
     if(op.cover) continue;
     var txt = (op.lit!=null? op.lit : (op.pre||'')+(v[op.f]||'')), any = (op.lit!=null) || !!(op.f && v[op.f]);
