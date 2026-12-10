@@ -129,6 +129,9 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <input id="desc" type="text" autocomplete="off" placeholder="مثال: دور أرضي">
       <p class="hint">اكتب الدور بس. الموقع بيحط "بناء" قبله و"بدون ترخيص" بعده لوحده.</p>
       <div class="out" id="descOut">&mdash;</div>
+      <label for="eng">المهندس محرر المحضر</label>
+      <input id="eng" type="text" autocomplete="off" value="سامح محمد" placeholder="الاسم اللي بيطبع على الورق">
+      <p class="hint">الاسم ده بيطبع في قرار الإزالة وقرار الإيقاف ومحضر المخالفة. غيّره هنا مرة واحدة وبيمشي على الأوراق كلها.</p>
     </div>
 
     <div class="card">
@@ -447,7 +450,8 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"white": [184, 681.5, 272, 697.5], "lit": "م/أحمد محمود", "ctr": 224.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110},
  {"white": [328, 681.5, 398, 697.5], "lit": "م/ميادة محسن", "ctr": 370.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110},
  {"cover": [244, 291, 181, 203], "ifFilled": "nid"},
- {"f": "nid", "x2": 287.3, "s": 11.5, "t": "num", "base": 199.5, "max": 88}],
+ {"f": "nid", "x2": 287.3, "s": 11.5, "t": "num", "base": 199.5, "max": 88},
+ {"white": [480.1, 682.4, 526.9, 696.1], "f": "eng", "x2": 525.5, "s": 10.4, "b": 1, "t": "ar", "base": 691.4, "max": 71.8}],
 [{"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
  {"f": "desc", "x2": 280.8, "y": 171.1, "s": 9.9, "t": "ar", "c": [165, 283], "max": 114, "cy": [174.0, 186.4], "base": 183.2, "b": 1},
@@ -460,7 +464,9 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"qr": [36.7, 356.4, 76.7, 45.9], "qc": [41, 113, 359.5, 402.5]},
  {"f": "tm", "x2": 372.0, "s": 12, "t": "ar", "c": [350, 374], "cy": [90.0, 99.6], "base": 98.1, "max": 60},
  {"cover": [171, 216, 409, 429], "ifFilled": "nid"},
- {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88}],
+ {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88},
+ {"white": [465.4, 117.3, 511.8, 131.4], "f": "eng", "x2": 510.4, "s": 10.4, "b": 1, "t": "ar", "base": 127.1, "max": 71.4},
+ {"white": [509.6, 754.1, 545.6, 764.2], "f": "eng", "x2": 544.6, "s": 8.2, "b": 1, "t": "ar", "base": 759.5, "max": 61.0}],
 [{"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
  {"f": "dInspect", "x2": 517.9, "y": 90.1, "s": 12, "t": "num", "c": [463, 520], "cy": [93.0, 102.2], "base": 100.7},
  {"f": "name", "x2": 547.0, "y": 178.2, "s": 12, "t": "ar", "c": [459, 549], "cy": [180.4, 193.2], "base": 189.5},
@@ -478,7 +484,9 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "n", "pre": "N : ", "x2": 399.8, "y": 416.0, "s": 10.45, "t": "num", "b": 1, "base": 429.5, "max": 66},
  {"lit": "إحداثيات المخالفة", "x2": 402.1, "y": 394.3, "s": 10.45, "t": "ar", "base": 406.6, "max": 68},
  {"cover": [313, 355, 176, 196], "ifFilled": "nid"},
- {"f": "nid", "x2": 352.5, "s": 11.5, "t": "num", "base": 191.8, "max": 88}],
+ {"f": "nid", "x2": 352.5, "s": 11.5, "t": "num", "base": 191.8, "max": 88},
+ {"white": [418.6, 122.4, 455.7, 135.3], "f": "eng", "x2": 454.6, "s": 8.2, "b": 1, "t": "ar", "base": 129.2, "max": 62.1},
+ {"white": [462.1, 749.8, 512.9, 763.8], "f": "eng", "x2": 511.8, "s": 11.4, "b": 1, "t": "ar", "base": 759.1, "max": 75.7}],
 [{"cover": [10, 545, 178.0, 199.0]},
  {"f": "desc", "pre": "برجاء التكرم باتخاذ اللازم نحو قطع وعدم توصيل المياه عن: ", "x2": 539.0, "s": 11.0, "t": "ar", "b": 1, "c": [10, 543.0], "cy": [178.0, 199.0], "base": 194.5, "max": 530, "extra": [{"lit": " العقار الكائن / "}, {"f": "street"}]},
  {"cover": [340, 545, 199.0, 217.5]},
@@ -917,8 +925,9 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 
 function readVals(){
   var v={}, t;
-  ['name','street','area','desc','code','n','e','tm','pct','fence','frate','nid'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  ['name','street','area','desc','code','n','e','tm','pct','fence','frate','nid','eng'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
+  v.eng=(v.eng||'').trim()||'\u0633\u0627\u0645\u062d \u0645\u062d\u0645\u062f';
   v.nid=(v.nid||'').replace(/[\u0660-\u0669]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1632)}).replace(/[^0-9]/g,'');
   var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
   v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
@@ -1216,7 +1225,7 @@ function saveCase(){
 }
 
 function applyCase(c){
-  var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm'];
+  var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm','eng'];
   ids.forEach(function(k){ var el=$(k); if(el) el.value = c[k]==null? '' : c[k]; });
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
   CURID=c.id; dupReset(); render();
