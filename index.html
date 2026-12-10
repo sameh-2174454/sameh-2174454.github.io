@@ -90,12 +90,13 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
 @media (prefers-reduced-motion:reduce){.logo,h1,.step i,.cam:after,button:after{animation:none}}
 .hrow{display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid rgba(70,200,240,.3);border-radius:12px;background:rgba(2,14,20,.7);text-align:right}
 .hinfo{flex:1;display:flex;flex-direction:column}.hinfo b{font-size:20px;color:#aef0ff;letter-spacing:1px}.hinfo span{font-size:13px;color:#8fc9db}
+#syncst b{color:#5fe0ff;letter-spacing:1.5px;font-family:Menlo,Consolas,monospace;font-size:15px}
 .hbtn{width:auto!important;font-size:16px!important;padding:10px 14px!important;border-radius:10px!important;box-shadow:0 0 14px rgba(22,196,240,.4)!important}
 .hdel{width:auto!important;background:none!important;box-shadow:none!important;color:#ff8a8a!important;font-size:14px!important;padding:6px!important;font-weight:normal!important;text-decoration:underline}.hdel:after,.hrow .hdel:before{display:none}
 #strip{display:block;max-width:100%;margin:12px auto 0;border-radius:10px;border:2px solid rgba(70,200,240,.5);background:#000}#alts{text-align:center}.chip{width:auto!important;display:inline-block;font-size:15px!important;padding:6px 12px!important;margin:6px 4px 0!important;border-radius:20px!important;box-shadow:none!important}.cnt.err{font-weight:bold}</style></head><body translate="no" class="notranslate"><canvas id="bg"></canvas><div class="wrap">
 <header><div class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h1>باشمهندس سامح</h1><p class="sub">صوّر الورق واحدة واحدة، والكود بيتقرا لوحده، ونزّل الفولدر</p></header>
 <div class="card" id="tot" style="text-align:center;padding:14px"><div style="font-size:15px;opacity:.85">إجمالي الفولدرات اللي عملتها</div><div id="totn" style="font-size:56px;font-weight:bold;line-height:1.1;color:#7fe8ff;text-shadow:0 0 18px rgba(22,196,240,.7)">0</div></div>
-<div class="card" id="docs" style="text-align:center"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">مستندات القرارات</div><a href="papers2.html" style="text-decoration:none;display:block"><button type="button">افتح مستندات القرارات</button></a><div class="cnt" style="margin-top:8px">محضر مخالفة + قرار إيقاف + قرار إزالة + قرار قطع مرافق</div></div><div class="card"><h2 class="step"><i>1</i>صوّر الورق</h2>
+<div class="card" id="docs" style="text-align:center"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">مستندات القرارات</div><a href="papers.html" style="text-decoration:none;display:block"><button type="button">افتح مستندات القرارات</button></a><div class="cnt" style="margin-top:8px">محضر مخالفة + قرار إيقاف + قرار إزالة + قرار قطع مرافق</div></div><div class="card"><h2 class="step"><i>1</i>صوّر الورق</h2>
 <div id="camrow" style="display:flex;gap:10px;flex-wrap:wrap"><label class="cam" id="camlbl" for="cam" style="flex:1 1 150px"><span id="camtxt">صوّر الورقة</span><small id="camsub"></small></label><button id="gmode" class="cam" style="flex:1 1 150px;border:0;font-family:inherit;color:inherit;cursor:pointer;background:#0b4a63" type="button"><span>تصوير موجّه</span><small>6 ورقات ورا بعض بالترتيب</small></button></div>
 <input type="file" id="cam" accept="image/*" capture="environment">
 <div class="cnt" id="cnt"></div><div class="grid" id="grid"></div>
@@ -524,7 +525,7 @@ requestAnimationFrame(fr)})();
 </script>
 <div class="card" id="sync">
 <h2 class="step"><i>5</i>المزامنة بين الموبايل واللابتوب</h2>
-<div id="syncst" class="cnt" style="text-align:right"></div>
+<div id="syncst" class="cnt" style="text-align:right;line-height:1.9"></div>
 <div id="syncbox" style="display:none">
 <div class="cnt" style="text-align:right;font-size:14px">أسهل وأأمن طريقة: اضغط «ربط جهاز تاني» وصوّر الكود اللي هيظهر بكاميرا الموبايل (Google Lens) — الموقع هيفتح لوحده بالمفتاح، ومفيش حاجة بتعدّي على واتساب. لو الكاميرا مش متاحة، انسخ الرابط وابعته لنفسك. اللي معاه الكود أو الرابط يقدر يفتح السجل، فمتبعتهوش لحد غريب.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -544,6 +545,11 @@ requestAnimationFrame(fr)})();
 <script>
 const SYNC_BASE="https://folder-sync.sameh-sameh486-ss-8c3.workers.dev";
 const SYNC_LS="synckey_v1";
+function acctLabel(){var s=null;try{s=localStorage.getItem(SYNC_LS)}catch(e){}if(!s)return "";var h=5381,i;for(i=0;i<s.length;i++)h=(((h*33)^s.charCodeAt(i))>>>0);return ("000000"+h.toString(36)).slice(-6).toUpperCase()}
+function clockHM(ms){if(!ms)return "";try{return new Date(ms).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"})}catch(e){return ""}}
+function lastPullMs(){try{return Number(localStorage.getItem("syncLastPull")||0)}catch(e){return 0}}
+function lastFailMs(){try{return Number(localStorage.getItem("syncLastFail")||0)}catch(e){return 0}}
+function markPullFail(){try{localStorage.setItem("syncLastFail",String(Date.now()))}catch(e){}}
 const PUSH_BATCH=20;
 const PULL_EVERY_MS=45000;
 function b64u(buf){let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
@@ -572,7 +578,9 @@ async function updSyncUI(){const st=document.getElementById("syncst"),box=docume
  const inp=document.getElementById("syncurl");if(inp)inp.value=syncUrl(c.raw);
  let a=[];try{a=await hAll()}catch(e){}
  const synced=a.filter(function(r){return r.up}).length;
- st.textContent="المزامنة مفعّلة. متزامن: "+synced+" من "+a.length+" فولدر.";}
+ var lp=lastPullMs(),lf=lastFailMs(),stt;
+ if(lp&&(!lf||lf<lp))stt="آخر تحديث: "+clockHM(lp);else if(lf)stt="آخر تحديث فشل "+clockHM(lf)+" — بجرب لوحدي";else stt="لسه مفيش تحديث من السيرفر";
+ st.innerHTML="المزامنة مفعّلة &middot; متزامن: "+synced+" من "+a.length+" فولدر<br>الحساب: <b>"+acctLabel()+"</b> &middot; "+stt;}
 async function pushOne(rec){const c=await syncCrypto();if(!c)throw new Error("مفيش مفتاح");
  let sid=rec.sid;
  if(!sid){const rb=new Uint8Array(12);crypto.getRandomValues(rb);sid=b64u(rb);await hSetSid(rec.id,sid);rec.sid=sid}
@@ -651,8 +659,8 @@ async function syncPull(silent){
   let list;
   try{const r=await fetch(SYNC_BASE+"/i/"+c.id+"/cases",{cache:"no-store"});
    if(!r.ok)throw httpErr(r,"السيرفر رد");
-   list=(await r.json()).cases||[]}
-  catch(e){if(!silent)syncMsg("مش قادر أوصل للسيرفر: "+(e&&e.message||e),true);pullBusy=false;return}
+   list=(await r.json()).cases||[];try{localStorage.setItem("syncLastPull",String(Date.now()))}catch(e){}}
+  catch(e){markPullFail();try{updSyncUI()}catch(_){}if(!silent)syncMsg("مش قادر أوصل للسيرفر: "+(e&&e.message||e),true);pullBusy=false;return}
   let local=[];try{local=await hAll()}catch(e){}
   const have=new Set(local.map(function(x){return x.sid}).filter(Boolean));
   let added=0;
@@ -713,6 +721,12 @@ async function showQR(){
  const m=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/);
  let adopted=false;
  if(m){try{localStorage.setItem(SYNC_LS,m[1]);history.replaceState(null,"",location.pathname+location.search);adopted=true}catch(e){}}
+ window.addEventListener("hashchange",function(){
+  var mm=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/);if(!mm)return;
+  try{localStorage.setItem(SYNC_LS,mm[1]);history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  syncMsg("اتربط بالحساب "+acctLabel()+" ✓");
+  updSyncUI().then(function(){schedulePush(1200);setTimeout(function(){autoPull(true)},600)});
+ });
  window.addEventListener("load",function(){
   const mk=document.getElementById("syncmk");if(mk)mk.onclick=async function(){await newKey()};
   const cp=document.getElementById("synccopy");if(cp)cp.onclick=async function(){
@@ -735,4 +749,4 @@ async function showQR(){
  }
 })();
 </script>
-<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-19 (مزامنة تلقائية + ربط بالكود + إجمالي + تصوير موجّه + مستندات القرارات)</div></body></html>
+<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-20 (ربط من الرابط في تاب مفتوح + الحساب وآخر مزامنة ظاهرين)</div></body></html>

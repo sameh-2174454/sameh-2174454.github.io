@@ -98,6 +98,10 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
 .qs.pend{background:#fff4e0;color:#a15c00}
 .qs.fail{background:#fdecec;color:#8a1f1f}
 .qs.loc{background:#eef0ef;color:#5d6f68}
+
+.syncline{font-size:13px;color:#5a6b64;margin:8px 2px 0;text-align:right;line-height:1.6}
+.syncline b{color:#1a7f5a;letter-spacing:1px;font-family:'Carlito',Arial,sans-serif}
+.syncline.off{color:#8a1f1f}
 </style>
 </head>
 <body>
@@ -110,6 +114,7 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
 
   <div class="card searchcard noprint">
     <input id="q" type="search" autocomplete="off" placeholder="&#128269; ابحث باسم المخالف أو كود المتغير">
+    <div class="syncline" id="syncLine"></div>
     <div class="qlist" id="qList" style="display:none"></div>
     <p class="hint">كل محضر بتحمّله بيتحفظ هنا لوحده. دوس على أي محضر ترجعه في الخانات وتنزّل الـ PDF تاني.</p>
   </div>
@@ -1230,6 +1235,35 @@ function downloadPDF(){ var r=makePDF(); r.doc.save(r.name); }
 /* ================= سجل المحاضر + البحث ================= */
 var LSKEY='cases_v1', CURID=null, SYNC_LS='synckey_v1', SYNC_BASE='https://folder-sync.sameh-sameh486-ss-8c3.workers.dev', PULL_KEY='cases_lastpull';
 
+function acctLabel(){
+  var s=null; try{ s=localStorage.getItem(SYNC_LS); }catch(e){}
+  if(!s) return '';
+  var h=5381,i; for(i=0;i<s.length;i++) h=(((h*33)^s.charCodeAt(i))>>>0);
+  return ('000000'+h.toString(36)).slice(-6).toUpperCase();
+}
+function clockHM(ms){ if(!ms) return ''; try{ return new Date(ms).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}); }catch(e){ return ''; } }
+function lastPullMs(){ try{ return Number(localStorage.getItem(PULL_KEY)||0); }catch(e){ return 0; } }
+function lastFailMs(){ try{ return Number(localStorage.getItem('cases_lastfail')||0); }catch(e){ return 0; } }
+function markPullFail(){ try{ localStorage.setItem('cases_lastfail',String(Date.now())); }catch(e){} }
+function renderSyncLine(){
+  var el=$('syncLine'); if(!el) return;
+  var s=null; try{ s=localStorage.getItem(SYNC_LS); }catch(e){}
+  if(!s){ el.className='syncline off'; el.textContent='مش متصل بأي حساب — المزامنة مش مفعّلة على الجهاز ده'; return; }
+  var lp=lastPullMs(), lf=lastFailMs();
+  el.className='syncline on';
+  var state;
+  if(lp && (!lf || lf<lp)) state='آخر تحديث '+clockHM(lp);
+  else if(lf) state='آخر تحديث فشل '+clockHM(lf)+' — بجرب لوحدي';
+  else state='لسه مفيش تحديث من السيرفر';
+  el.innerHTML='الحساب: <b>'+esc(acctLabel())+'</b> &middot; '+state;
+}
+function adoptHash(){
+  var m=null; try{ m=location.hash.match(/[#&]k=([A-Za-z0-9_-]{20,})/); }catch(e){}
+  if(!m) return false;
+  try{ localStorage.setItem(SYNC_LS,m[1]); history.replaceState(null,'',location.pathname+location.search); }catch(e){ return false; }
+  return true;
+}
+
 function normAr(s){
   return String(s==null?'':s).replace(/[\u064B-\u0652\u0670\u0640]/g,'')
     .replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647')
@@ -1310,7 +1344,12 @@ function paintList(q){
   var all=storeAll(), nq=normAr(q), items;
   if(nq) items=all.filter(function(c){ return normAr(c.name).indexOf(nq)>=0 || normAr(c.code).indexOf(nq)>=0; });
   else items=all.slice(0,5);
-  if(!all.length){ box.innerHTML='<div class="qempty">مفيش محاضر محفوظة لسه. أول ما تحمّل PDF هيتحفظ هنا.</div>'; box.style.display='block'; return; }
+  if(!all.length){
+    var sk=null; try{ sk=localStorage.getItem(SYNC_LS); }catch(e){}
+    var em;
+    if(!sk){ em='السجل فاضي، والجهاز ده مش متصل بأي حساب. لو عندك محاضر محفوظة على جهاز تاني، افتح كود الربط من الجهاز التاني هنا.'; }
+    else { em='السجل فاضي على الحساب <b>'+esc(acctLabel())+'</b>'+(lastPullMs()? (' &middot; آخر تحديث '+clockHM(lastPullMs())):'')+'. لو حفظت محاضر على جهاز تاني بنفس الحساب، اضغط على خانة البحث فوق وهتنزل لوحدها.'; }
+    box.innerHTML='<div class="qempty">'+em+'</div>'; box.style.display='block'; return; }
   if(!items.length){ box.innerHTML='<div class="qempty">مفيش محضر بالاسم أو الكود ده.</div>'; box.style.display='block'; return; }
   var h= nq? '' : '<div class="qhead">آخر المحاضر</div>';
   h+=items.map(function(c){
@@ -1416,14 +1455,14 @@ function syncPullCases(force){
   return syncCtx().then(function(c){
     if(!c){ syncBusy=false; return 0; }
     return fetch(SYNC_BASE+'/i/'+c.id+'/cases',{cache:'no-store'}).then(function(r){
-      if(!r.ok){ syncBusy=false; return 0; }
+      if(!r.ok){ markPullFail(); try{renderSyncLine()}catch(e){} syncBusy=false; return 0; }
       try{ localStorage.setItem(PULL_KEY,String(Date.now())); }catch(e){}
       syncLastOk=Date.now();
       return r.json().then(function(j){
         var list=(j&&j.cases)||[], all=storeAll(), have={}, i;
         for(i=0;i<all.length;i++) if(all[i].sid) have[all[i].sid]=1;
         var todo=list.filter(function(s){ return s.indexOf('doc-')===0 && !have[s]; });
-        if(!todo.length) return 0;
+        if(!todo.length){ try{renderSyncLine()}catch(e){} return 0; }
         var added=0, chain=Promise.resolve();
         todo.forEach(function(sid){
           chain=chain.then(function(){
@@ -1443,20 +1482,29 @@ function syncPullCases(force){
         });
         return chain.then(function(){
           if(added){ all.sort(function(a,b){ return String(b.savedAt||'').localeCompare(String(a.savedAt||'')); }); storePut(all); paintList(($('q')||{}).value||''); }
+          try{ renderSyncLine(); }catch(e){}
           syncBusy=false;
           try{ syncPushPending(); }catch(e){}
           return added;
         });
       });
     });
-  }).catch(function(){ syncBusy=false; return 0; });
+  }).catch(function(){ markPullFail(); try{renderSyncLine()}catch(e){} syncBusy=false; return 0; });
 }
 
 function initStore(){
   var q=$('q'), box=$('qList');
   if(!q) return;
+  adoptHash();
+  renderSyncLine();
+  window.addEventListener('hashchange',function(){
+    if(!adoptHash()) return;
+    renderSyncLine(); paintList(q.value);
+    msg('اتربط بالحساب '+acctLabel()+' ✓');
+    syncPullCases(true).then(function(n){ renderSyncLine(); paintList(q.value); if(n) msg('نزلت '+n+' محضر من جهاز تاني.'); });
+  });
   q.addEventListener('input',function(){ paintList(q.value); });
-  q.addEventListener('focus',function(){ paintList(q.value); syncPullCases().then(function(n){ if(n) msg('نزلت '+n+' محضر من جهاز تاني.'); }); });
+  q.addEventListener('focus',function(){ paintList(q.value); syncPullCases().then(function(n){ renderSyncLine(); paintList(q.value); if(n) msg('نزلت '+n+' محضر من جهاز تاني.'); }); });
   q.addEventListener('keydown',function(e){ if(e.key==='Escape'){ box.style.display='none'; q.blur(); } });
   if(box) box.addEventListener('click',function(e){
     var d=e.target.closest ? e.target.closest('[data-del]') : null;
