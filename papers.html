@@ -91,6 +91,13 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
 .dupnote{margin-top:10px;font-size:13px;color:#6a6047;background:#f3f6f5;border-radius:10px;padding:8px 10px;line-height:1.6}
 .dupbox.quiet{background:#f3f6f5;border-color:#cfdcd7}
 .dupok{margin-top:10px;font-size:14px;font-weight:bold;color:#8a5a00;background:#ffefcc;border-radius:10px;padding:8px 10px;text-align:center}
+
+/* ---- حالة النسخة السحابية ---- */
+.qs{font-style:normal;font-size:11px;padding:1px 6px;border-radius:8px;margin-inline-start:4px;white-space:nowrap}
+.qs.ok{background:#e7f5ee;color:#1a7f5a}
+.qs.pend{background:#fff4e0;color:#a15c00}
+.qs.fail{background:#fdecec;color:#8a1f1f}
+.qs.loc{background:#eef0ef;color:#5d6f68}
 </style>
 </head>
 <body>
@@ -1199,6 +1206,7 @@ function saveCase(){
   if(idx>=0){ r.id=all[idx].id; r.sid=all[idx].sid; all[idx]=r; }
   else { r.id='c'+Date.now().toString(36)+rid(4); all.unshift(r); }
   if(!r.sid) r.sid='doc-'+rid(14);
+  r.sync = all[idx] && all[idx].sync==='ok'? 'ok' : 'pending';
   all.sort(function(a,b){ return String(b.savedAt||'').localeCompare(String(a.savedAt||'')); });
   if(!storePut(all)){ msg('المتصفح مش قادر يحفظ (مساحة ممتلئة؟). جرّب تمسح محاضر قديمة.',1); return null; }
   CURID=r.id; updEditBar(); paintList(($('q')||{}).value||'');
@@ -1252,10 +1260,18 @@ function paintList(q){
     return '<div class="qrow" data-open="'+c.id+'">'
       +'<div class="qi"><div class="qn">'+esc(c.name||'بدون اسم')+'</div>'
       +'<div class="qm">'+(c.code? 'كود '+esc(c.code) : 'بدون كود')+' &middot; '+fmtStamp(c.savedAt)
-      +(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+'</div></div>'
+      +(c.total? ' &middot; '+esc(c.total)+' جنيه':'')+syncChip(c)+'</div></div>'
       +'<button type="button" class="qdel" data-del="'+c.id+'" aria-label="امسح">&#10005;</button></div>';
   }).join('');
   box.innerHTML=h; box.style.display='block';
+}
+function syncChip(c){
+  var st=c.sync||(c.up?'ok':'');
+  if(st==='ok') return ' <i class="qs ok">متزامن</i>';
+  if(st==='pending') return ' <i class="qs pend">مستني النت</i>';
+  if(st==='fail') return ' <i class="qs fail">مش متزامن</i>';
+  if(st==='local') return ' <i class="qs loc">على الجهاز</i>';
+  return '';
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
@@ -1295,14 +1311,33 @@ function syncDec(key,buf){
   var b=new Uint8Array(buf);
   return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12));
 }
+function markSync(id,st){
+  var all=storeAll(), i;
+  for(i=0;i<all.length;i++) if(all[i].id===id){ all[i].sync=st; all[i].up=(st==='ok'?1:0); storePut(all); break; }
+  try{ paintList(($('q')||{}).value||''); }catch(e){}
+}
 function syncPushCase(r){
-  if(navigator.onLine===false) return;
+  if(!localStorage.getItem(SYNC_LS)){ markSync(r.id,'local'); return; }
+  if(navigator.onLine===false){ markSync(r.id,'pending'); return; }
+  markSync(r.id,'pending');
   syncCtx().then(function(c){
-    if(!c) return;
-    return syncEnc(c.key, JSON.stringify({code:r.code,ts:r.savedAt,doc:r})).then(function(body){
-      return fetch(SYNC_BASE+'/i/'+c.id+'/c/'+r.sid,{method:'PUT',body:body});
+    if(!c){ markSync(r.id,'local'); return; }
+    var doc={}, k;
+    for(k in r) if(Object.prototype.hasOwnProperty.call(r,k) && k!=='nid') doc[k]=r[k];
+    return syncEnc(c.key, JSON.stringify({code:r.code,ts:r.savedAt,doc:doc})).then(function(body){
+      return fetch(SYNC_BASE+'/i/'+c.id+'/c/'+r.sid,{method:'PUT',body:body}).then(function(res){
+        markSync(r.id, (res && res.ok)? 'ok':'fail');
+      });
     });
-  }).catch(function(){});
+  }).catch(function(){ markSync(r.id,'fail'); });
+}
+function syncPushPending(){
+  if(!localStorage.getItem(SYNC_LS) || navigator.onLine===false) return;
+  var all=storeAll(), i, n=0;
+  for(i=0;i<all.length && n<10;i++){
+    var c=all[i];
+    if(c.sid && c.sync!=='ok'){ syncPushCase(c); n++; }
+  }
 }
 function syncDelCase(r){
   if(navigator.onLine===false) return;
@@ -1342,7 +1377,7 @@ function syncPullCases(force){
                   var o=JSON.parse(new TextDecoder().decode(pt));
                   if(!o||!o.doc||o.doc.del) return;
                   if(!o.doc.name && !o.doc.code) return;
-                  o.doc.sid=sid; o.doc.id=o.doc.id||('r'+sid.slice(4));
+                  o.doc.sid=sid; o.doc.id=o.doc.id||('r'+sid.slice(4)); o.doc.sync='ok'; o.doc.up=1;
                   all.push(o.doc); added++;
                 });
               });
@@ -1352,6 +1387,7 @@ function syncPullCases(force){
         return chain.then(function(){
           if(added){ all.sort(function(a,b){ return String(b.savedAt||'').localeCompare(String(a.savedAt||'')); }); storePut(all); paintList(($('q')||{}).value||''); }
           syncBusy=false;
+          try{ syncPushPending(); }catch(e){}
           return added;
         });
       });
@@ -1384,13 +1420,15 @@ function initStore(){
   });
   var nc=$('newCase'); if(nc) nc.addEventListener('click',newCase);
   setTimeout(function(){ try{ syncPullCases(true); }catch(e){} }, 900);
+  setTimeout(function(){ try{ if(!syncBusy && Date.now()-(syncLastOk||0)>SYNC_STALE_MS) syncPullCases(true); }catch(e){} }, 5000);
+  window.addEventListener('online',function(){ try{ syncPushPending(); syncPullCases(true); }catch(e){} });
   paintList('');
 }
 
 
 /* ================= تنبيه تكرار المحضر ================= */
 var DUP_M = 30;                     /* نفس العقار: المسافة بالمتر اللي تحتها يبقى قريب */
-var SYNC_STALE_MS = 120000;         /* بعد كده بنعتبر السجل المحلي محتاج تحديث */
+var SYNC_STALE_MS = 20000;         /* بعد كده بنعتبر السجل المحلي محتاج تحديث */
 var SYNC_WAIT_MS = 2500;            /* أقصى انتظار للسحب قبل ما نكمّل */
 var SYNC_MIN_GAP = 15000;           /* مش بنسحب أكتر من مرة كل 15 ثانية */
 var dupAckKey = null, dupPending = null;
