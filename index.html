@@ -460,14 +460,22 @@ async function quickVerify(it){const a=tally()[0];if(!a||!a.box||a.it!==it||!a.s
 (()=>{let stream=null,ov=null,cur=-1,frozen=null,frozenP=null;const pend=new Set();const NM=NAMES;
 function stop(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null;if(ov){ov.remove();ov=null}frozen=null}
 const INAPP=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Snapchat|TikTok|Telegram|Messenger|GSA\/|\bwv\b|; wv\)/i.test(navigator.userAgent);
-function fail(name,extra){stop();msg.className="err";let t="التصوير الموجّه مفتحش. السبب: "+name+".";
- if(name==="NotAllowedError"||name==="SecurityError")t+=" اسمح للكاميرا: دوس على القفل أو إعدادات الموقع في المتصفح واختار السماح للكاميرا، وبعدين جرب تاني.";
- else if(name==="NotFoundError"||name==="DevicesNotFoundError")t+=" مفيش كاميرا لقاها الجهاز.";
- else if(name==="NotReadableError"||name==="TrackStartError")t+=" الكاميرا مشغولة في تطبيق تاني. اقفل التطبيقات التانية وجرب.";
- else if(name==="OverconstrainedError")t+=" إعدادات الكاميرا مش مدعومة.";
- else if(name==="NoMediaDevices")t+=" المتصفح ده مبيدعمش الكاميرا المباشرة"+(location.protocol!=="https:"&&location.hostname!=="localhost"?" (الصفحة مش على https)":"")+".";
- if(INAPP)t+=" واضح إنك فاتح الصفحة من جوه تطبيق (واتساب أو غيره). افتحها من Chrome أو Safari: دوس على ⋮ أو مشاركة واختار «فتح في المتصفح».";
- t+=" لسه تقدر تستخدم زرار «صوّر الورقة» العادي.";if(extra)t+=" ("+extra+")";msg.textContent=t;try{msg.scrollIntoView({block:"center"})}catch(e){}}
+function normalCam(){const c=document.getElementById("cam");if(!c)return false;try{c.click();return true}catch(e){return false}}
+function fail(name,extra){stop();
+ try{console.warn("[guided] "+name+(extra?" | "+extra:""))}catch(e){}
+ let t="التصوير الموجّه مش شغال على الجهاز ده.";
+ if(name==="NotAllowedError"||name==="SecurityError")t="الكاميرا مرفوضة للموقع ده، فالتصوير الموجّه مش هيشتغل.";
+ else if(name==="NotFoundError"||name==="DevicesNotFoundError")t="المتصفح مش شايف كاميرا على الجهاز ده.";
+ else if(name==="NotReadableError"||name==="TrackStartError")t="الكاميرا مشغولة في تطبيق تاني.";
+ else if(name==="OverconstrainedError")t="إعدادات الكاميرا مش مدعومة على الجهاز ده.";
+ else if(name==="NoMediaDevices")t="المتصفح ده مش بيدعم الكاميرا المباشرة"+(location.protocol!=="https:"?" (الصفحة مش على https)":"")+".";
+ t+=" اقفل أي تطبيق كاميرا تاني، وافتح اللينك في Chrome نفسه مش من جوه تطبيق (واتساب أو فيسبوك)، وبعدين اعمل تحديث للصفحة. وتقدر تكمل دلوقتي بزرار «صوّر الورقة» العادي — بنفتحهولك.";
+ msg.className="err";msg.textContent="";
+ const d=document.createElement("div");d.textContent=t;msg.appendChild(d);
+ const b=document.createElement("button");b.type="button";b.id="gfb";b.textContent="📷 صوّر الورقة العادي";b.style.cssText="margin-top:10px;font-family:inherit;font-size:17px;padding:12px 18px";
+ b.onclick=()=>normalCam();msg.appendChild(b);
+ try{msg.scrollIntoView({block:"center"})}catch(e){}
+ setTimeout(()=>normalCam(),80);}
 async function openCam(){const tries=[{video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false},{video:{facingMode:"environment"},audio:false},{video:true,audio:false}];let last=null,names=[];
  for(const c of tries){try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){last=e;names.push(e&&e.name||"Error");if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))break}}
  window.__gumErr=names.join(",");throw last}
@@ -482,7 +490,7 @@ async function start(){
  document.body.appendChild(ov);const v=ov.querySelector("#gv");v.srcObject=stream;v.play().catch(()=>{});
  ov.querySelector("#gx").onclick=()=>{if(confirm("تخرج من التصوير الموجّه؟ الصور اللي اتصورت هتفضل موجودة."))stop()};ov.querySelector("#gshoot").onclick=shoot;ov.querySelector("#gredo").onclick=redo;ov.querySelector("#gok").onclick=ok;
  label()
- }catch(e){fail("JS:"+(e&&e.name),e&&e.message);return}}
+ }catch(e){fail("Overlay");return}}
 function nf(){const u=new Set(items.map(x=>x.idx));pend.forEach(i=>u.add(i));for(let i=0;i<6;i++)if(!u.has(i))return i;return -1}
 function label(){cur=nf();if(cur<0){finish();return}ov.querySelector("#gname").textContent="ورقة "+(cur+1)+" من 6: "+NM[cur];ov.querySelector("#gname2").textContent=(cur+1)+"/6 ● "+NM[cur];
  ov.querySelector("#gdots").textContent=NM.map((n,i)=>items.some(x=>x.idx===i)?"●":i===cur?"◉":"○").join(" ");ov.querySelector("#ghint").textContent="وجّه الكاميرا على الورقة واضغط صوّر";
@@ -749,4 +757,4 @@ async function showQR(){
  }
 })();
 </script>
-<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-20 (ربط من الرابط في تاب مفتوح + الحساب وآخر مزامنة ظاهرين)</div></body></html>
+<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-21 (التصوير الموجّه بيرجع للكاميرا العادية لو فشل)</div></body></html>
