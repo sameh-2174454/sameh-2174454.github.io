@@ -190,7 +190,7 @@ async function prepareOcr(){
     let done=0;
     const total=OCR_ASSETS.length;
     for(const u of OCR_ASSETS){
-      if(st.files[u]&&st.files[u].ok){ done++; continue; }
+      if((st.files[u]&&st.files[u].ok)||(await c.match(u))){ st.files[u]={ok:true,size:(st.files[u]&&st.files[u].size)||0}; done++; continue; }
       let ok=false,size=0;
       for(let i=0;i<3;i++){
         try{ const r=await fetch(u,{cache:'reload'}); if(r&&r.ok){ size=Number(r.headers.get('content-length')||0); await c.put(u,r); ok=true; break; } }catch(e){}

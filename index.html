@@ -133,18 +133,21 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
 (function(){
   var el=document.getElementById('ocrState'), btn=document.getElementById('ocrBtn');
   if(!el||!('caches' in window)) return;
-  var KEY='/__ocr.json', TOTAL=4, busy=false;
+  var KEY='/__ocr.json', TOTAL=4, busy=false, lastOk=0;
+  var ASSETS=['https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js','https://cdn.jsdelivr.net/npm/tesseract-core@v5.1.1/tesseract-core-simd-lstm.wasm.js','https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'];
   function draw(st){
-    var ok=0, n=0;
-    if(st&&st.files){ for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
-    if(st&&st.done){ el.className='offstate ok'; el.textContent='قراءة الكود جاهزة أوفلاين ✓'; if(btn) btn.style.display='none'; busy=false; return; }
+    var ok=lastOk;
+    if(st&&st.files){ ok=0; for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
+    if(ok>=TOTAL){ el.className='offstate ok'; el.textContent='قراءة الكود جاهزة أوفلاين ✓'; if(btn) btn.style.display='none'; busy=false; return; }
     if(busy){ el.className='offstate work'; el.textContent='بنزّل قراءة الكود: '+ok+' من '+TOTAL+' (سيب الصفحة مفتوحة)'; return; }
     el.className='offstate warn';
     el.textContent = ok? ('قراءة الكود مش جاهزة أوفلاين ('+ok+' من '+TOTAL+') — دوس نزّل قراءة الكود والنت شغال') : 'قراءة الكود مش جاهزة أوفلاين — دوس نزّل قراءة الكود والنت شغال';
     if(btn) btn.style.display='inline-block';
   }
   function read(){
-    caches.open('ocr-v1').then(function(c){ return c.match(KEY); }).then(function(r){ return r? r.json(): null; }).then(draw).catch(function(){ draw(null); });
+    caches.open('ocr-v1').then(function(c){
+      return Promise.all([c.match(KEY).then(function(r){ return r? r.json(): null; }).catch(function(){ return null; }), (async function(){ var n=0; for(var i=0;i<ASSETS.length;i++){ try{ if(await c.match(ASSETS[i])) n++; }catch(e){} } return n; })()]).then(function(a){ lastOk=a[1]; draw(a[0]); });
+    }).catch(function(){ draw(null); });
   }
   if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(e){ var d=e.data||{}; if(d.type==='OCR_STATE') draw(d.state); });
   function start(){
