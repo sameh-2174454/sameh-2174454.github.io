@@ -182,7 +182,7 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
         <div><label for="dInspect">تاريخ المعاينة</label><input id="dInspect" type="date"></div>
         <div><label for="tm">الساعة (الوقت)</label><input id="tm" type="time"></div>
       </div>
-      <p class="hint">تاريخ المعاينة بيبدأ ببكرة، ولو بكرة جمعة يبقى السبت — وتقدر تغيّره.</p>
+      <p class="hint">تاريخ المعاينة بيبدأ بنهارده، وتقدر تغيّره.</p>
     </div>
   </form>
 
@@ -1495,7 +1495,8 @@ function newCase(){
   var rt=$('rate'); if(rt) rt.value='300';
   var fr=$('frate'); if(fr) fr.value='75';
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
-  var di=$('dInspect'); if(di) di.value=(window.nextInspect? window.nextInspect() : '');
+  var d=new Date(), p=function(x){return String(x).padStart(2,'0')};
+  var di=$('dInspect'); if(di) di.value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
   var tm=$('tm'); if(tm) tm.value='13:00';
   CURID=null; dupReset(); updEditBar(); render(); msg('محضر جديد فاضي.');
   try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
@@ -1895,13 +1896,8 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 </script>
 <script>
 (function(){
-  function pad(x){return String(x).padStart(2,'0')}
-  window.nextInspect=function(){
-    var d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+1);   /* بكرة */
-    if(d.getDay()===5){ d.setDate(d.getDate()+1); }                     /* لو جمعة يبقى السبت */
-    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  };
-  var el=document.getElementById('dInspect'); if(el&&!el.value) el.value=window.nextInspect();
+  var d=new Date(), iso=function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+  var el=document.getElementById('dInspect'); if(el&&!el.value) el.value=iso(d);
 })();
 </script>
 <script>
