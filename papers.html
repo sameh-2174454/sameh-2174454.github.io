@@ -1073,18 +1073,32 @@ var MAPBOX={1:[[31.1,323.7,393.0,396.5]],2:[[22.4,205.7,182.8,310.6]],
 var MAPBAND={1:[31.1,396.3,393.0,434.4],3:[52.7,392.6,418.3,441.3]};
 var MAPBACK={1:[299.5,328.8,393.0,381.8]};
 MAPBOX[5]=[[125,482,285,537]];
-var MAPZ=16, MAPRES=4, maps={}, mapSig=null, mapJobs=null, mapFail=false, mapTimer=null, mapCache={};
+var MAP_CACHE_ONLY=false, MAPZ=16, MAPRES=4, maps={}, mapSig=null, mapJobs=null, mapFail=false, mapTimer=null, mapCache={};
 
 function lon2x(lon,z){ lon=parseFloat(lon); return (lon+180)/360*256*Math.pow(2,z); }
 function lat2y(lat,z){ lat=parseFloat(lat); var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); }
 
+function tileFromCache(url){
+  if(!(window.caches && caches.match)) return Promise.resolve(null);
+  return caches.match(url).then(function(res){ return res? res.blob() : null; }).then(function(bl){
+    if(!bl) return null;
+    return new Promise(function(res){
+      var u=URL.createObjectURL(bl), im=new Image();
+      im.onload=function(){ res(im); };
+      im.onerror=function(){ res(null); };
+      im.src=u;
+    });
+  }).catch(function(){ return null; });
+}
 function loadTile(z,x,y){
-  return new Promise(function(res,rej){
+  var url='https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';
+  if(MAP_CACHE_ONLY) return tileFromCache(url);   /* download path never touches the network */
+  return new Promise(function(res){
     var im=new Image();
     im.crossOrigin='anonymous';
     im.onload=function(){ res(im); };
     im.onerror=function(){ res(null); };
-    im.src='https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';
+    im.src=url;
   });
 }
 
@@ -1101,7 +1115,7 @@ function drawPin(g,px,py,w){
 }
 
 function mapFor(n,e,wpt,hpt){
-  var key=MAPZ+'|'+Math.round(wpt*10)+'x'+Math.round(hpt*10)+'|'+n+'|'+e;
+  var key=(MAP_CACHE_ONLY?'c':'n')+'|'+MAPZ+'|'+Math.round(wpt*10)+'x'+Math.round(hpt*10)+'|'+n+'|'+e;
   if(mapCache[key]) return Promise.resolve(mapCache[key]);
   var px=Math.round(wpt*MAPRES), py=Math.round(hpt*MAPRES);
   var cx=lon2x(e,MAPZ), cy=lat2y(n,MAPZ);
@@ -1155,12 +1169,16 @@ function mapNote(on){
   if(on){ el.classList.add('on'); } else { el.classList.remove('on'); }
 }
 
-function mapsFor(v){
+function mapsForFast(v){
+  try{ return mapsFor(v,true).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); }
+}
+function mapsFor(v,cacheOnly){
   var n=parseFloat(v.n), e=parseFloat(v.e);
-  var sig=isFinite(n)&&isFinite(e) ? (n+'|'+e) : '';
+  var sig=(cacheOnly?'c|':'n|')+(isFinite(n)&&isFinite(e) ? (n+'|'+e) : '');
   if(sig===mapSig && mapJobs) return mapJobs;
   mapSig=sig;
-  if(!sig){ maps={}; mapFail=false; mapNote(false); mapJobs=Promise.resolve(false); return mapJobs; }
+  if(!(isFinite(n)&&isFinite(e))){ maps={}; mapFail=false; mapNote(false); mapJobs=Promise.resolve(false); return mapJobs; }
+  MAP_CACHE_ONLY=!!cacheOnly;
   var nm={}, jobs=[], fails=0;
   for(var i=1;i<=5;i++){
     nm[i]=[];
@@ -1169,9 +1187,11 @@ function mapsFor(v){
       (function(i,k,w,h){ jobs.push(mapFor(v.n.replace(/\\s+/g,''), v.e.replace(/\\s+/g,''), w, h).then(function(c){ if(c) nm[i][k]=c; else fails++; })); })(i,k,w,h);
     }
   }
+  MAP_CACHE_ONLY=false;
   maps={};
   mapJobs=Promise.all(jobs).then(function(){
-    maps=nm; mapFail=fails>0; mapNote(mapFail); render();
+    maps=nm; mapFail=fails>0;
+    if(!cacheOnly){ mapNote(mapFail); render(); }
     return !mapFail;
   });
   return mapJobs;
@@ -1766,9 +1786,10 @@ function boot(){
   initStore();
   function actDownload(){
     var b=$('dl'); saveCase(); b.disabled=true;
-    mapsFor(readVals()).then(function(){
-      setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },30);
-    });
+    var fired=false;
+    function go(){ if(fired) return; fired=true; setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },20); }
+    setTimeout(go,2500);
+    try{ mapsForFast(readVals()).then(go,go); }catch(e){ go(); }
   }
   $('dl').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } gateThen(actDownload); });
   $('pr').addEventListener('click',function(){ if(readVals().mismatch){ render(); return; } gateThen(function(){ saveCase(); window.print(); }); });
