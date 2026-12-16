@@ -1798,5 +1798,11 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   var el=document.getElementById('dInspect'); if(el&&!el.value) el.value=iso(d);
 })();
 </script>
-</body>
-</html>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(r){ try{r.update()}catch(e){} }).catch(function(){});
+  });
+}
+</script>
+</body></html>
