@@ -1,7 +1,8 @@
 /* offline shell + asset cache for sameh-2174454.github.io */
 const V='v2026-12-16-5';
 const SHELL='shell-'+V, EXT='ext-'+V;
-const HTML_FILES=['./','./index.html','./papers.html','./papers2.html','./sw.js'];
+const HTML_FILES=['./','./index.html','./papers.html','./sw.js'];
+const LATE_FILES=['./papers2.html'];
 const IMGS=['./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
 const STATE_URL=new URL('__offline.json',self.registration.scope).href;
 const SYNC_HOST='folder-sync.sameh-sameh486-ss-8c3.workers.dev';
@@ -53,6 +54,7 @@ self.addEventListener('activate',function(e){
     const c=await caches.open(SHELL);
     const st=(await readState())||{v:V,html:true,imgs:[false,false,false,false,false],done:false};
     st.v=V; st.imgs=st.imgs||[false,false,false,false,false];
+    for(const u of LATE_FILES){ await grab(c,u); }
     for(let i=0;i<IMGS.length;i++){
       if(st.imgs[i]) continue;
       const ok=await grab(c,IMGS[i]);
