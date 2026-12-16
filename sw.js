@@ -1,8 +1,10 @@
 /* offline shell + asset cache for sameh-2174454.github.io */
-const V='v2026-12-16-2';
+const V='v2026-12-16-3';
 const SHELL='shell-'+V, EXT='ext-'+V;
 const SHELL_FILES=['./','./index.html','./papers.html','./papers2.html','./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
 const SYNC_HOST='folder-sync.sameh-sameh486-ss-8c3.workers.dev';
+const TILES='tiles-v1';
+const TILE_CAP=600;
 
 self.addEventListener('install',function(e){
   e.waitUntil((async function(){
@@ -17,7 +19,7 @@ self.addEventListener('install',function(e){
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
     const ks=await caches.keys();
-    await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT) return caches.delete(k); }));
+    await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT&&k!==TILES) return caches.delete(k); }));
     await self.clients.claim();
   })());
 });
@@ -29,6 +31,25 @@ self.addEventListener('fetch',function(e){
   if(req.method!=='GET') return;
   let u; try{ u=new URL(req.url); }catch(err){ return; }
   if(u.hostname===SYNC_HOST) return;                    /* sync always goes to the network */
+
+  /* map tiles: keep the ones he actually looked at, bounded, no bulk pre-download */
+  if(u.hostname==='tile.openstreetmap.org'){
+    e.respondWith((async function(){
+      const c=await caches.open(TILES);
+      const hit=await c.match(req);
+      if(hit) return hit;
+      try{
+        const r=await fetch(req,{mode:'no-cors'});
+        if(r) await c.put(req,r.clone());
+        try{
+          const keys=await c.keys();
+          for(let i=0;i<keys.length-TILE_CAP;i++) await c.delete(keys[i]);
+        }catch(err){}
+        return r;
+      }catch(err){ return Response.error(); }
+    })());
+    return;
+  }
   if(u.protocol!=='http:'&&u.protocol!=='https:') return;
 
   /* navigations: network first, cache as fallback, so a new build is picked up while online */
