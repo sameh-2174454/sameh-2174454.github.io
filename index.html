@@ -825,4 +825,11 @@ async function showQR(){
  }
 })();
 </script>
-<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-21 (التصوير الموجّه بيرجع للكاميرا العادية لو فشل)</div></body></html>
+<div id="ver" style="text-align:center;font-size:12px;opacity:.55;padding:14px">النسخة: v-guided-21 (التصوير الموجّه بيرجع للكاميرا العادية لو فشل)</div><script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(function(r){ try{r.update()}catch(e){} }).catch(function(){});
+  });
+}
+</script>
+</body></html>
