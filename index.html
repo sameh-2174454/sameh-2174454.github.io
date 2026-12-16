@@ -108,7 +108,7 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
     if(stopped) return;
     if(!st){ el.className='offstate'; el.textContent=''; return; }
     var n=0; (st.imgs||[]).forEach(function(x){ if(x) n++; });
-    if(st.done||n>=5){ el.className='offstate ok'; el.textContent='أوفلاين جاهز ✓'; stopped=true; return; }
+    if(st.done||n>=5){ el.className='offstate ok'; el.textContent='المحاضر جاهزة أوفلاين ✓'; stopped=true; return; }
     if(!st.html){ el.className='offstate warn'; el.textContent='الأوفلاين ناقص، سيب الصفحة مفتوحة والنت شغال'; return; }
     el.className='offstate work'; el.textContent='بجهّز الأوفلاين: '+n+' من 5';
   }
@@ -127,6 +127,39 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
   setTimeout(function(){ clearInterval(iv); },300000);
 })();
 </script>
+<div id="ocrState" class="offstate"></div>
+<div style="text-align:center;margin-top:6px"><button id="ocrBtn" class="hbtn" type="button" style="font-size:14px!important;display:none">نزّل قراءة الكود (أوفلاين)</button></div>
+<script>
+(function(){
+  var el=document.getElementById('ocrState'), btn=document.getElementById('ocrBtn');
+  if(!el||!('caches' in window)) return;
+  var KEY='/__ocr.json', TOTAL=4, busy=false;
+  function draw(st){
+    var ok=0, n=0;
+    if(st&&st.files){ for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
+    if(st&&st.done){ el.className='offstate ok'; el.textContent='قراءة الكود جاهزة أوفلاين ✓'; if(btn) btn.style.display='none'; busy=false; return; }
+    if(busy){ el.className='offstate work'; el.textContent='بنزّل قراءة الكود: '+ok+' من '+TOTAL+' (سيب الصفحة مفتوحة)'; return; }
+    el.className='offstate warn';
+    el.textContent = ok? ('قراءة الكود مش جاهزة أوفلاين ('+ok+' من '+TOTAL+') — دوس نزّل قراءة الكود والنت شغال') : 'قراءة الكود مش جاهزة أوفلاين — دوس نزّل قراءة الكود والنت شغال';
+    if(btn) btn.style.display='inline-block';
+  }
+  function read(){
+    caches.open('ocr-v1').then(function(c){ return c.match(KEY); }).then(function(r){ return r? r.json(): null; }).then(draw).catch(function(){ draw(null); });
+  }
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(e){ var d=e.data||{}; if(d.type==='OCR_STATE') draw(d.state); });
+  function start(){
+    if(busy) return; busy=true; draw(null);
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({type:'PREPARE_OCR'});
+      else if(navigator.serviceWorker) navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage({type:'PREPARE_OCR'}); }).catch(function(){ busy=false; });
+    }catch(e){ busy=false; }
+    setTimeout(read,4000); setTimeout(read,15000); setTimeout(read,40000); setTimeout(read,90000);
+  }
+  if(btn) btn.addEventListener('click',start);
+  read(); setTimeout(read,1500); setTimeout(read,6000);
+})();
+</script>
+
 
 <div class="card" id="tot" style="text-align:center;padding:14px"><div style="font-size:15px;opacity:.85">إجمالي الفولدرات اللي عملتها</div><div id="totn" style="font-size:56px;font-weight:bold;line-height:1.1;color:#7fe8ff;text-shadow:0 0 18px rgba(22,196,240,.7)">0</div></div>
 <div class="card" id="docs" style="text-align:center"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">مستندات القرارات</div><a href="papers.html" style="text-decoration:none;display:block"><button type="button">افتح مستندات القرارات</button></a><div class="cnt" style="margin-top:8px">محضر مخالفة + قرار إيقاف + قرار إزالة + قرار قطع مرافق</div></div><div class="card"><h2 class="step"><i>1</i>صوّر الورق</h2>

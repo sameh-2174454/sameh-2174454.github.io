@@ -1,12 +1,20 @@
 /* offline shell + asset cache for sameh-2174454.github.io */
 const V='v2026-12-16-5';
 const SHELL='shell-'+V, EXT='ext-'+V;
+const OCR='ocr-v1';   /* OCR assets live in their own cache: a worker version bump never drops them */
 const HTML_FILES=['./','./index.html','./papers.html','./sw.js'];
 const LATE_FILES=['./papers2.html'];
 const IMGS=['./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
 const STATE_URL=new URL('__offline.json',self.registration.scope).href;
 const SYNC_HOST='folder-sync.sameh-sameh486-ss-8c3.workers.dev';
 const TILES='tiles-v1';
+const OCR_ASSETS=[
+  'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
+  'https://cdn.jsdelivr.net/npm/tesseract-core@v5.1.1/tesseract-core-simd-lstm.wasm.js',
+  'https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'
+];
+const OCR_STATE_KEY='/__ocr.json';
 const TILE_CAP=1200;
 
 async function putState(st){
@@ -45,7 +53,7 @@ self.addEventListener('install',function(e){
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
     const ks=await caches.keys();
-    await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT&&k!==TILES) return caches.delete(k); }));
+    await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT&&k!==TILES&&k!==OCR) return caches.delete(k); }));
     await self.clients.claim();
     await ensure();
   })());
@@ -135,7 +143,7 @@ self.addEventListener('fetch',function(e){
   /* third-party libraries and OCR data: cache first, fill on first use */
   if(isExt(u)){
     e.respondWith((async function(){
-      const c=await caches.open(EXT);
+      const c=await caches.open(OCR);
       const hit=await c.match(req);
       if(hit) return hit;
       try{
@@ -160,10 +168,53 @@ self.addEventListener('fetch',function(e){
   }
 });
 
+let ocrBusy=false;
+async function ocrState(){
+  try{ const c=await caches.open(OCR); const r=await c.match(OCR_STATE_KEY); if(r) return await r.json(); }catch(e){}
+  return null;
+}
+async function putOcrState(st){
+  try{ const c=await caches.open(OCR); await c.put(OCR_STATE_KEY,new Response(JSON.stringify(st),{headers:{'Content-Type':'application/json'}})); }catch(e){}
+  try{
+    const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    cs.forEach(function(cl){ try{ cl.postMessage({type:'OCR_STATE',state:st}); }catch(e){} });
+  }catch(e){}
+}
+async function prepareOcr(){
+  if(ocrBusy) return;
+  ocrBusy=true;
+  try{
+    const c=await caches.open(OCR);
+    let st=(await ocrState())||{v:1,files:{}};
+    st.files=st.files||{};
+    let done=0;
+    const total=OCR_ASSETS.length;
+    for(const u of OCR_ASSETS){
+      if(st.files[u]&&st.files[u].ok){ done++; continue; }
+      let ok=false,size=0;
+      for(let i=0;i<3;i++){
+        try{ const r=await fetch(u,{cache:'reload'}); if(r&&r.ok){ size=Number(r.headers.get('content-length')||0); await c.put(u,r); ok=true; break; } }catch(e){}
+        await new Promise(function(x){ setTimeout(x,1500*(i+1)); });
+      }
+      st.files[u]={ok:ok,size:size};
+      if(ok) done++;
+      st.done=Object.keys(st.files).filter(function(k){return st.files[k].ok}).length>=total;
+      st.at=Date.now();
+      await putOcrState(st);
+      if(!ok) await new Promise(function(x){ setTimeout(x,2500); });
+    }
+    st.done=OCR_ASSETS.every(function(u){ return st.files[u]&&st.files[u].ok; });
+    st.at=Date.now();
+    await putOcrState(st);
+  }catch(e){} finally{ ocrBusy=false; }
+}
+
 self.addEventListener('message',function(e){
   const d=e.data||{};
   if(d.type==='VERSION'&&e.source) e.source.postMessage({type:'VERSION',version:V});
   if(d.type==='ENSURE'&&e.source){ (async function(){ await ensure(); })(); }
+  if(d.type==='PREPARE_OCR'&&e.source){ (async function(){ await prepareOcr(); })(); }
+  if(d.type==='OCR_STATE?'&&e.source){ (async function(){ const st=await ocrState(); try{ e.source.postMessage({type:'OCR_STATE',state:st}); }catch(err){} })(); }
   if(d.type==='OFFLINE_STATE?'&&e.source){
     (async function(){
       const st=await readState();
