@@ -137,7 +137,7 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
   var ASSETS=['https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js','https://cdn.jsdelivr.net/npm/tesseract-core@v5.1.1/tesseract-core-simd-lstm.wasm.js','https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'];
   function draw(st){
     var ok=lastOk;
-    if(st&&st.files){ ok=0; for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
+    if(!lastOk&&st&&st.files){ ok=0; for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
     if(ok>=TOTAL){ el.className='offstate ok'; el.textContent='قراءة الكود جاهزة أوفلاين ✓'; if(btn) btn.style.display='none'; busy=false; return; }
     if(busy){ el.className='offstate work'; el.textContent='بنزّل قراءة الكود: '+ok+' من '+TOTAL+' (سيب الصفحة مفتوحة)'; return; }
     el.className='offstate warn';
