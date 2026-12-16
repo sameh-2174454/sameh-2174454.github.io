@@ -212,8 +212,8 @@ async function prepareOcr(){
 self.addEventListener('message',function(e){
   const d=e.data||{};
   if(d.type==='VERSION'&&e.source) e.source.postMessage({type:'VERSION',version:V});
-  if(d.type==='ENSURE'&&e.source){ (async function(){ await ensure(); })(); }
-  if(d.type==='PREPARE_OCR'&&e.source){ (async function(){ await prepareOcr(); })(); }
+  if(d.type==='ENSURE'&&e.source){ e.waitUntil(ensure()); }
+  if(d.type==='PREPARE_OCR'&&e.source){ e.waitUntil(prepareOcr()); }
   if(d.type==='OCR_STATE?'&&e.source){ (async function(){ const st=await ocrState(); try{ e.source.postMessage({type:'OCR_STATE',state:st}); }catch(err){} })(); }
   if(d.type==='OFFLINE_STATE?'&&e.source){
     (async function(){
