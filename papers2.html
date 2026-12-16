@@ -104,6 +104,11 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
 .syncline.off{color:#8a1f1f}
 .uplink{display:block;width:100%;margin:6px 0 0;padding:2px 2px;background:none;border:0;color:#1a7f5a;font:inherit;font-size:13px;text-align:right;text-decoration:underline;cursor:pointer}
 .uplink[disabled]{opacity:.5}
+
+.offstate{display:none;font-size:12.5px;margin:10px auto 0;padding:7px 12px;border-radius:10px;text-align:center;max-width:430px;line-height:1.45;font-weight:bold}
+.offstate.ok{display:block;background:rgba(26,127,90,.12);color:#155f45}
+.offstate.work{display:block;background:rgba(26,127,90,.07);color:#2f6b58}
+.offstate.warn{display:block;background:rgba(138,31,31,.10);color:#8a1f1f}
 </style>
 </head>
 <body>
@@ -117,6 +122,33 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
   <div class="card searchcard noprint">
     <input id="q" type="search" autocomplete="off" placeholder="&#128269; ابحث باسم المخالف أو كود المتغير">
     <div class="syncline" id="syncLine"></div>
+    <div id="offState" class="offstate"></div>
+    <script>
+    (function(){
+      var el=document.getElementById('offState'); if(!el||!('caches' in window)) return;
+      var KEY; try{ KEY=new URL('__offline.json',location.href).href; }catch(e){ return; }
+      var stopped=false;
+      function draw(st){
+        if(stopped) return;
+        if(!st){ el.className='offstate'; el.textContent=''; return; }
+        var n=0; (st.imgs||[]).forEach(function(x){ if(x) n++; });
+        if(st.done||n>=5){ el.className='offstate ok'; el.textContent='أوفلاين جاهز ✓'; stopped=true; return; }
+        if(!st.html){ el.className='offstate warn'; el.textContent='الأوفلاين ناقص، سيب الصفحة مفتوحة والنت شغال'; return; }
+        el.className='offstate work'; el.textContent='بجهّز الأوفلاين: '+n+' من 5';
+      }
+      function read(){
+        caches.keys().then(function(ks){
+          var k=null; ks.forEach(function(x){ if(x.indexOf('shell-')===0) k=x; });
+          if(!k){ draw(null); return null; }
+          return caches.open(k).then(function(c){ return c.match(KEY); }).then(function(r){ return r? r.json(): null; }).then(draw);
+        }).catch(function(){});
+      }
+      if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(e){ var d=e.data||{}; if(d.type==='OFFLINE_STATE') draw(d.state); });
+      read(); setTimeout(read,1200); setTimeout(read,4000); setTimeout(read,9000);
+      var iv=setInterval(function(){ if(stopped){ clearInterval(iv); return; } read(); },5000);
+      setTimeout(function(){ clearInterval(iv); },300000);
+    })();
+    </script>
     <button type="button" id="upAll" class="uplink noprint" style="display:none">ارفع كل المحاضر للسجل</button>
     <button type="button" id="dlAll" class="uplink noprint">نزّل خرائط كل المحاضر</button>
     <div class="qlist" id="qList" style="display:none"></div>

@@ -1,26 +1,69 @@
 /* offline shell + asset cache for sameh-2174454.github.io */
-const V='v2026-12-16-3';
+const V='v2026-12-16-5';
 const SHELL='shell-'+V, EXT='ext-'+V;
-const SHELL_FILES=['./','./index.html','./papers.html','./papers2.html','./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
+const HTML_FILES=['./','./index.html','./papers.html','./papers2.html','./sw.js'];
+const IMGS=['./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
+const STATE_URL=new URL('__offline.json',self.registration.scope).href;
 const SYNC_HOST='folder-sync.sameh-sameh486-ss-8c3.workers.dev';
 const TILES='tiles-v1';
-const TILE_CAP=600;
+const TILE_CAP=1200;
 
+async function putState(st){
+  try{
+    const c=await caches.open(SHELL);
+    await c.put(STATE_URL,new Response(JSON.stringify(st),{headers:{'Content-Type':'application/json'}}));
+  }catch(e){}
+  try{
+    const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    cs.forEach(function(cl){ try{ cl.postMessage({type:'OFFLINE_STATE',state:st}); }catch(e){} });
+  }catch(e){}
+}
+async function readState(){
+  try{ const c=await caches.open(SHELL); const r=await c.match(STATE_URL); if(r) return await r.json(); }catch(e){}
+  return null;
+}
+async function grab(c,u){
+  for(let i=0;i<3;i++){
+    try{ const r=await fetch(u,{cache:'reload'}); if(r&&r.ok){ await c.put(u,r); return true; } }catch(e){}
+    if(i<2) await new Promise(function(res){ setTimeout(res,1200*(i+1)); });
+  }
+  return false;
+}
+
+/* install: store the pages first so the app opens offline as early as possible.
+   one file at a time, each with retries - a missing background never blocks the app */
 self.addEventListener('install',function(e){
   e.waitUntil((async function(){
     const c=await caches.open(SHELL);
-    await Promise.all(SHELL_FILES.map(function(u){
-      return fetch(u,{cache:'reload'}).then(function(r){ if(r&&r.ok) return c.put(u,r); }).catch(function(){});
-    }));
+    const st={v:V,html:false,imgs:[false,false,false,false,false],done:false,at:Date.now()};
+    for(const u of HTML_FILES){ if(await grab(c,u)) st.html=true; }
+    st.at=Date.now();
+    await putState(st);
     await self.skipWaiting();
   })());
 });
 
+/* activate: take control straight away (so the next load is served from cache),
+   then pull the five page backgrounds one at a time, with retries, in the background */
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
     const ks=await caches.keys();
     await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT&&k!==TILES) return caches.delete(k); }));
     await self.clients.claim();
+    const c=await caches.open(SHELL);
+    const st=(await readState())||{v:V,html:true,imgs:[false,false,false,false,false],done:false};
+    st.v=V; st.imgs=st.imgs||[false,false,false,false,false];
+    for(let i=0;i<IMGS.length;i++){
+      if(st.imgs[i]) continue;
+      const ok=await grab(c,IMGS[i]);
+      st.imgs[i]=ok;
+      st.done=st.imgs.every(Boolean);
+      st.at=Date.now();
+      await putState(st);
+      if(!ok) await new Promise(function(r){ setTimeout(r,3000); });
+    }
+    st.done=st.imgs.every(Boolean);
+    await putState(st);
   })());
 });
 
@@ -100,6 +143,12 @@ self.addEventListener('fetch',function(e){
 self.addEventListener('message',function(e){
   const d=e.data||{};
   if(d.type==='VERSION'&&e.source) e.source.postMessage({type:'VERSION',version:V});
+  if(d.type==='OFFLINE_STATE?'&&e.source){
+    (async function(){
+      const st=await readState();
+      try{ e.source.postMessage({type:'OFFLINE_STATE',state:st}); }catch(err){}
+    })();
+  }
   if(d.type==='MANIFEST'&&e.source){
     (async function(){
       const out={version:V,shell:[],ext:[]};

@@ -93,8 +93,39 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
 #syncst b{color:#5fe0ff;letter-spacing:1.5px;font-family:Menlo,Consolas,monospace;font-size:15px}
 .hbtn{width:auto!important;font-size:16px!important;padding:10px 14px!important;border-radius:10px!important;box-shadow:0 0 14px rgba(22,196,240,.4)!important}
 .hdel{width:auto!important;background:none!important;box-shadow:none!important;color:#ff8a8a!important;font-size:14px!important;padding:6px!important;font-weight:normal!important;text-decoration:underline}.hdel:after,.hrow .hdel:before{display:none}
-#strip{display:block;max-width:100%;margin:12px auto 0;border-radius:10px;border:2px solid rgba(70,200,240,.5);background:#000}#alts{text-align:center}.chip{width:auto!important;display:inline-block;font-size:15px!important;padding:6px 12px!important;margin:6px 4px 0!important;border-radius:20px!important;box-shadow:none!important}.cnt.err{font-weight:bold}</style></head><body translate="no" class="notranslate"><canvas id="bg"></canvas><div class="wrap">
+#strip{display:block;max-width:100%;margin:12px auto 0;border-radius:10px;border:2px solid rgba(70,200,240,.5);background:#000}#alts{text-align:center}.chip{width:auto!important;display:inline-block;font-size:15px!important;padding:6px 12px!important;margin:6px 4px 0!important;border-radius:20px!important;box-shadow:none!important}.cnt.err{font-weight:bold}.offstate{display:none;font-size:12.5px;margin:10px auto 0;padding:7px 12px;border-radius:10px;text-align:center;max-width:430px;line-height:1.45;font-weight:bold}
+.offstate.ok{display:block;background:rgba(127,232,255,.10);color:#7fe8a8}
+.offstate.work{display:block;background:rgba(127,232,255,.07);color:#9fd8c8}
+.offstate.warn{display:block;background:rgba(255,120,120,.12);color:#ffb3b3}</style></head><body translate="no" class="notranslate"><canvas id="bg"></canvas><div class="wrap">
 <header><div class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h1>باشمهندس سامح</h1><p class="sub">صوّر الورق واحدة واحدة، والكود بيتقرا لوحده، ونزّل الفولدر</p></header>
+<div id="offState" class="offstate"></div>
+<script>
+(function(){
+  var el=document.getElementById('offState'); if(!el||!('caches' in window)) return;
+  var KEY; try{ KEY=new URL('__offline.json',location.href).href; }catch(e){ return; }
+  var stopped=false;
+  function draw(st){
+    if(stopped) return;
+    if(!st){ el.className='offstate'; el.textContent=''; return; }
+    var n=0; (st.imgs||[]).forEach(function(x){ if(x) n++; });
+    if(st.done||n>=5){ el.className='offstate ok'; el.textContent='أوفلاين جاهز ✓'; stopped=true; return; }
+    if(!st.html){ el.className='offstate warn'; el.textContent='الأوفلاين ناقص، سيب الصفحة مفتوحة والنت شغال'; return; }
+    el.className='offstate work'; el.textContent='بجهّز الأوفلاين: '+n+' من 5';
+  }
+  function read(){
+    caches.keys().then(function(ks){
+      var k=null; ks.forEach(function(x){ if(x.indexOf('shell-')===0) k=x; });
+      if(!k){ draw(null); return null; }
+      return caches.open(k).then(function(c){ return c.match(KEY); }).then(function(r){ return r? r.json(): null; }).then(draw);
+    }).catch(function(){});
+  }
+  if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(e){ var d=e.data||{}; if(d.type==='OFFLINE_STATE') draw(d.state); });
+  read(); setTimeout(read,1200); setTimeout(read,4000); setTimeout(read,9000);
+  var iv=setInterval(function(){ if(stopped){ clearInterval(iv); return; } read(); },5000);
+  setTimeout(function(){ clearInterval(iv); },300000);
+})();
+</script>
+
 <div class="card" id="tot" style="text-align:center;padding:14px"><div style="font-size:15px;opacity:.85">إجمالي الفولدرات اللي عملتها</div><div id="totn" style="font-size:56px;font-weight:bold;line-height:1.1;color:#7fe8ff;text-shadow:0 0 18px rgba(22,196,240,.7)">0</div></div>
 <div class="card" id="docs" style="text-align:center"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">مستندات القرارات</div><a href="papers.html" style="text-decoration:none;display:block"><button type="button">افتح مستندات القرارات</button></a><div class="cnt" style="margin-top:8px">محضر مخالفة + قرار إيقاف + قرار إزالة + قرار قطع مرافق</div></div><div class="card"><h2 class="step"><i>1</i>صوّر الورق</h2>
 <div id="camrow" style="display:flex;gap:10px;flex-wrap:wrap"><label class="cam" id="camlbl" for="cam" style="flex:1 1 150px"><span id="camtxt">صوّر الورقة</span><small id="camsub"></small></label><button id="gmode" class="cam" style="flex:1 1 150px;border:0;font-family:inherit;color:inherit;cursor:pointer;background:#0b4a63" type="button"><span>تصوير موجّه</span><small>6 ورقات ورا بعض بالترتيب</small></button></div>
