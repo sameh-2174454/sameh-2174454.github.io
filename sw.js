@@ -35,39 +35,53 @@ async function grab(c,u){
    one file at a time, each with retries - a missing background never blocks the app */
 self.addEventListener('install',function(e){
   e.waitUntil((async function(){
-    const c=await caches.open(SHELL);
-    const st={v:V,html:false,imgs:[false,false,false,false,false],done:false,at:Date.now()};
-    for(const u of HTML_FILES){ if(await grab(c,u)) st.html=true; }
-    st.at=Date.now();
-    await putState(st);
+    await ensureHtml();
     await self.skipWaiting();
   })());
 });
 
 /* activate: take control straight away (so the next load is served from cache),
-   then pull the five page backgrounds one at a time, with retries, in the background */
+   then fill whatever is missing - backgrounds one at a time, with retries */
 self.addEventListener('activate',function(e){
   e.waitUntil((async function(){
     const ks=await caches.keys();
     await Promise.all(ks.map(function(k){ if(k!==SHELL&&k!==EXT&&k!==TILES) return caches.delete(k); }));
     await self.clients.claim();
+    await ensure();
+  })());
+});
+
+let busy=false;
+async function ensureHtml(){
+  const c=await caches.open(SHELL);
+  const st=(await readState())||{v:V,html:false,imgs:[false,false,false,false,false],done:false};
+  st.v=V; st.imgs=st.imgs||[false,false,false,false,false];
+  for(const u of HTML_FILES){
+    if(await c.match(u)){ st.html=true; continue; }
+    if(await grab(c,u)) st.html=true;
+  }
+  st.at=Date.now();
+  await putState(st);
+  return st;
+}
+async function ensure(){
+  if(busy) return;
+  busy=true;
+  try{
+    const st=await ensureHtml();
     const c=await caches.open(SHELL);
-    const st=(await readState())||{v:V,html:true,imgs:[false,false,false,false,false],done:false};
-    st.v=V; st.imgs=st.imgs||[false,false,false,false,false];
-    for(const u of LATE_FILES){ await grab(c,u); }
+    for(const u of LATE_FILES){ if(!(await c.match(u))) await grab(c,u); }
     for(let i=0;i<IMGS.length;i++){
-      if(st.imgs[i]) continue;
-      const ok=await grab(c,IMGS[i]);
-      st.imgs[i]=ok;
-      st.done=st.imgs.every(Boolean);
-      st.at=Date.now();
+      if(await c.match(IMGS[i])){ st.imgs[i]=true; }
+      else { st.imgs[i]=await grab(c,IMGS[i]); }
+      st.done=st.imgs.every(Boolean); st.at=Date.now();
       await putState(st);
-      if(!ok) await new Promise(function(r){ setTimeout(r,3000); });
+      if(!st.imgs[i]) await new Promise(function(r){ setTimeout(r,3000); });
     }
     st.done=st.imgs.every(Boolean);
     await putState(st);
-  })());
-});
+  }catch(e){} finally{ busy=false; }
+}
 
 function isExt(u){ return u.hostname.indexOf('jsdelivr.net')>=0||u.hostname.indexOf('unpkg.com')>=0||u.hostname.indexOf('tessdata.projectnaptha.com')>=0||u.hostname.indexOf('cdnjs.cloudflare.com')>=0; }
 
@@ -149,6 +163,7 @@ self.addEventListener('fetch',function(e){
 self.addEventListener('message',function(e){
   const d=e.data||{};
   if(d.type==='VERSION'&&e.source) e.source.postMessage({type:'VERSION',version:V});
+  if(d.type==='ENSURE'&&e.source){ (async function(){ await ensure(); })(); }
   if(d.type==='OFFLINE_STATE?'&&e.source){
     (async function(){
       const st=await readState();
