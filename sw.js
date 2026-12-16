@@ -106,7 +106,11 @@ self.addEventListener('fetch',function(e){
         if(hit) return hit;
         return r;
       }catch(err){
-        return (await c.match(req,{ignoreSearch:true})) || (await c.match('./index.html')) || Response.error();
+        const hit=await c.match(req,{ignoreSearch:true});
+        if(hit) return hit;
+        /* papers2.html is the same app as papers.html: if it was not cached yet, open the other one */
+        if(/papers2\.html$/.test(u.pathname)){ const alt=await c.match('./papers.html'); if(alt) return alt; }
+        return (await c.match('./index.html')) || Response.error();
       }
     })());
     return;
