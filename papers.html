@@ -118,6 +118,7 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
     <input id="q" type="search" autocomplete="off" placeholder="&#128269; ابحث باسم المخالف أو كود المتغير">
     <div class="syncline" id="syncLine"></div>
     <button type="button" id="upAll" class="uplink noprint" style="display:none">ارفع كل المحاضر للسجل</button>
+    <button type="button" id="dlAll" class="uplink noprint">نزّل خرائط كل المحاضر</button>
     <div class="qlist" id="qList" style="display:none"></div>
     <p class="hint">كل محضر بتحمّله بيتحفظ هنا لوحده. دوس على أي محضر ترجعه في الخانات وتنزّل الـ PDF تاني.</p>
   </div>
@@ -1174,6 +1175,43 @@ function prefetchAreaTiles(force){
   step();
   return list.length;
 }
+function tilesFor(n,e){
+  var out={}, i, k, tx, ty;
+  var nn=parseFloat(n), ee=parseFloat(e);
+  if(!isFinite(nn)||!isFinite(ee)) return [];
+  for(i=1;i<=5;i++){
+    var boxes=MAPBOX[i]||[];
+    for(k=0;k<boxes.length;k++){
+      var b=boxes[k], wpt=b[2]-b[0], hpt=b[3]-b[1];
+      var px=Math.round(wpt*MAPRES), py=Math.round(hpt*MAPRES);
+      var cx=lon2x(ee,MAPZ), cy=lat2y(nn,MAPZ);
+      var left=cx-px/2, top=cy-py/2;
+      var tx0=Math.floor(left/256), tx1=Math.floor((left+px)/256);
+      var ty0=Math.floor(top/256), ty1=Math.floor((top+py)/256);
+      for(tx=tx0;tx<=tx1;tx++) for(ty=ty0;ty<=ty1;ty++) out['https://tile.openstreetmap.org/'+MAPZ+'/'+tx+'/'+ty+'.png']=1;
+    }
+  }
+  return Object.keys(out);
+}
+function cachedCheck(url){
+  if(!(window.caches&&caches.match)) return Promise.resolve(false);
+  return caches.match(url).then(function(r){ return !!r; }).catch(function(){ return false; });
+}
+function warmTiles(urls,done){
+  var i=0, added=0, list=urls.slice();
+  function step(){
+    if(i>=list.length){ if(done) done(added,list.length,true); return; }
+    var batch=list.slice(i,i+4); i+=4;
+    Promise.all(batch.map(function(u){
+      return cachedCheck(u).then(function(hit){
+        if(hit) return null;
+        return fetch(u,{mode:'no-cors'}).then(function(){ added++; }).catch(function(){});
+      });
+    })).then(function(){ if(done) done(added,list.length,false); setTimeout(step,120); });
+  }
+  step();
+}
+function warmTilesFor(n,e,done){ return warmTiles(tilesFor(n,e),done); }
 function mapNote(on){
   var el=$('mapNote'); if(!el) return;
   if(on){ el.classList.add('on'); } else { el.classList.remove('on'); }
@@ -1435,6 +1473,7 @@ function saveCase(){
   if(!storePut(all)){ msg('المتصفح مش قادر يحفظ (مساحة ممتلئة؟). جرّب تمسح محاضر قديمة.',1); return null; }
   CURID=r.id; updEditBar(); paintList(($('q')||{}).value||'');
   msg('اتحفظ في السجل: '+(r.name||r.code)+' ✓');
+  try{ warmTilesFor(r.n,r.e); }catch(e){}
   syncPushCase(r);
   return r;
 }
@@ -1631,6 +1670,18 @@ function initStore(){
   var adoptedNow=adoptHash();
   renderSyncLine();
   checkMigration(adoptedNow && needMigrate).then(function(){ renderSyncLine(); paintList(q.value); });
+  var tb=$('dlAll');
+  if(tb) tb.addEventListener('click',function(){
+    var all=storeAll(), urls={}, i, k;
+    for(i=0;i<all.length;i++){ var t=tilesFor(all[i].n,all[i].e); for(k=0;k<t.length;k++) urls[t[k]]=1; }
+    var list=Object.keys(urls);
+    if(!list.length){ msg('مفيش محاضر فيها إحداثيات.',1); return; }
+    tb.disabled=true;
+    warmTiles(list,function(added,total,fin){
+      if(fin){ msg('خرائط المحاضر جاهزة: '+added+' صورة نزلت من '+total+' ✓'); tb.disabled=false; }
+      else msg('بجيب خرائط المحاضر… '+Math.min(added+4,total)+' من '+total);
+    });
+  });
   var ua=$('upAll');
   if(ua) ua.addEventListener('click',function(){
     ua.disabled=true; msg('برفع كل المحاضر للحساب '+acctLabel()+'…');
@@ -1797,7 +1848,7 @@ function boot(){
   function actDownload(){
     var b=$('dl'); saveCase(); b.disabled=true;
     var fired=false;
-    function go(){ if(fired) return; fired=true; setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; },20); }
+    function go(){ if(fired) return; fired=true; setTimeout(function(){ try{ downloadPDF(); }catch(e){ alert('تعذر إنشاء الملف: '+e.message); } b.disabled=false; try{ var vv=readVals(); warmTilesFor(vv.n,vv.e); }catch(e){} },20); }
     setTimeout(go,2500);
     try{ mapsForFast(readVals()).then(go,go); }catch(e){ go(); }
   }
