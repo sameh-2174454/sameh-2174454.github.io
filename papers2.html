@@ -1078,6 +1078,16 @@ var MAP_CACHE_ONLY=false, MAPZ=16, MAPRES=4, maps={}, mapSig=null, mapJobs=null,
 function lon2x(lon,z){ lon=parseFloat(lon); return (lon+180)/360*256*Math.pow(2,z); }
 function lat2y(lat,z){ lat=parseFloat(lat); var r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*Math.pow(2,z); }
 
+function safeDraw(g,im,x,y,w,h,fill){
+  try{
+    if(im && im.naturalWidth>0){
+      if(w!=null&&h!=null) g.drawImage(im,x,y,w,h); else g.drawImage(im,x,y);
+      return true;
+    }
+  }catch(e){}
+  if(fill){ g.fillStyle=fill; g.fillRect(x,y,(w!=null?w:(im&&im.width)||0),(h!=null?h:(im&&im.height)||0)); }
+  return false;
+}
 function tileFromCache(url){
   if(!(window.caches && caches.match)) return Promise.resolve(null);
   return caches.match(url).then(function(res){ return res? res.blob() : null; }).then(function(bl){
@@ -1132,7 +1142,7 @@ function mapFor(n,e,wpt,hpt){
     g.fillStyle='#eeeeee'; g.fillRect(0,0,px,py);
     for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++){
       var im=tiles[tx+'_'+ty];
-      if(im) g.drawImage(im, Math.round(tx*256-left), Math.round(ty*256-top));
+      safeDraw(g, im, Math.round(tx*256-left), Math.round(ty*256-top), 256, 256, '#eeeeee');
     }
     drawPin(g, px/2, py/2, px);
     var fs=Math.max(11,Math.round(px*0.0105));
@@ -1206,7 +1216,7 @@ function drawPage(i,v,target){
   var cv=target||cvs[i], ctx=cv.getContext('2d'), ops=OPS[i], op, j, cy;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,CW,CH);
-  if(bgs[i]) ctx.drawImage(bgs[i],0,0,CW,CH);
+  if(bgs[i]) safeDraw(ctx,bgs[i],0,0,CW,CH,'#ffffff');
   var hasMap = !!(MAPBOX[i+1] && maps[i+1] && maps[i+1].length);
   for(j=0;j<ops.length;j++){
     op=ops[j];
@@ -1815,7 +1825,7 @@ function afterLoad(){
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ render(); setTimeout(render,60); }); }
   render();
   setTimeout(render,120);
-  window.__render=render; window.__makePDF=makePDF; window.__maps=mapsFor; window.__vals=readVals;
+  window.__render=render; window.__makePDF=makePDF; window.__safeDraw=safeDraw; window.__maps=mapsFor; window.__vals=readVals;
   mapsFor(readVals());
   if(q.get('pdf')){
     setTimeout(function(){
