@@ -134,7 +134,7 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
   var el=document.getElementById('ocrState'), btn=document.getElementById('ocrBtn');
   if(!el||!('caches' in window)) return;
   var KEY='/__ocr.json', TOTAL=4, busy=false, lastOk=0;
-  var ASSETS=['https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js','https://cdn.jsdelivr.net/npm/tesseract-core@v5.1.1/tesseract-core-simd-lstm.wasm.js','https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'];
+  var ASSETS=['https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js','https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js','https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'];
   function draw(st){
     var ok=lastOk;
     if(!lastOk&&st&&st.files){ ok=0; for(var k in st.files){ if(st.files[k]&&st.files[k].ok) ok++; } }
