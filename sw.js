@@ -11,7 +11,7 @@ const TILES='tiles-v1';
 const OCR_ASSETS=[
   'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
-  'https://cdn.jsdelivr.net/npm/tesseract-core@v5.1.1/tesseract-core-simd-lstm.wasm.js',
+  'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js',
   'https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz'
 ];
 const OCR_STATE_KEY='/__ocr.json';
