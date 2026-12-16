@@ -712,24 +712,33 @@ async function syncPull(silent){
   catch(e){markPullFail();try{updSyncUI()}catch(_){}if(!silent)syncMsg("مش قادر أوصل للسيرفر: "+(e&&e.message||e),true);pullBusy=false;return}
   let local=[];try{local=await hAll()}catch(e){}
   const have=new Set(local.map(function(x){return x.sid}).filter(Boolean));
-  let added=0;
-  for(const sid of list){
-   if(have.has(sid))continue;
+  const todo=list.filter(function(sid){return !have.has(sid)});
+  let added=0, idx=0;
+  async function pullOne(sid){
    try{
     const rc=await fetch(SYNC_BASE+"/i/"+c.id+"/c/"+sid,{cache:"no-store"});
-    if(!rc.ok)continue;
-    let meta;try{meta=JSON.parse(new TextDecoder().decode(await syncDec(c.key,await rc.arrayBuffer())))}catch(e){continue}
-    if(!meta||!meta.files)continue;
+    if(!rc.ok)return false;
+    let meta;try{meta=JSON.parse(new TextDecoder().decode(await syncDec(c.key,await rc.arrayBuffer())))}catch(e){return false}
+    if(!meta||!meta.files)return false;
     const files=[];let ok=true;
     for(const f of meta.files){
      const rp=await fetch(SYNC_BASE+"/i/"+c.id+"/p/"+sid+"/"+f.pid,{cache:"no-store"});
      if(!rp.ok){ok=false;break}
      const pt=await syncDec(c.key,await rp.arrayBuffer());
      files.push({name:f.name,blob:new Blob([pt],{type:"image/jpeg"})})}
-    if(!ok)continue;
-    await hAddRemote({code:meta.code,ts:meta.ts,sid:sid,files:files});added++
-   }catch(e){}
+    if(!ok)return false;
+    await hAddRemote({code:meta.code,ts:meta.ts,sid:sid,files:files});
+    return true;
+   }catch(e){return false}
   }
+  async function pullWorker(){
+   while(idx<todo.length){
+    const sid=todo[idx++];
+    if(await pullOne(sid)){added++;if(added===1||added%5===0){try{hList();updSyncUI()}catch(e){}}}
+   }
+  }
+  const lanes=Math.max(1,Math.min(6,todo.length));
+  await Promise.all(Array.from({length:lanes},function(){return pullWorker()}));
   if(added){syncMsg("نزلت "+added+" فولدر جديد من جهاز تاني. تقدر تحفظهم على الكمبيوتر من السجل تحت.");hList()}
   else if(!silent)syncMsg("مفيش جديد.");
  }catch(e){if(!silent)syncMsg("مشكلة في المزامنة: "+(e&&e.message||e),true)}
