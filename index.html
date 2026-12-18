@@ -174,7 +174,7 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
 <div class="card"><h2 class="step"><i>2</i>كود المتغير (بيتقرا من الصور)</h2><div id="first" style="display:none;margin-bottom:12px"><div class="cnt" id="firstcap" style="font-weight:bold;margin-bottom:6px"></div><canvas id="firstcv" style="display:block;width:100%;border-radius:10px;border:2px solid #35d6ff;background:#000"></canvas></div><input type="text" id="code" inputmode="numeric" placeholder="بيتكتب لوحده"><img id="strip" alt="" style="display:none"><div class="cnt" id="ocr"></div><div id="alts"></div><button id="okc" style="display:none;margin-top:10px">الكود صح ✓</button><button id="rev" style="display:none;margin-top:10px;background:#0b4a63">راجع الكود (قراءة أعمق)</button><div id="deep" class="cnt" style="text-align:right"></div></div>
 <div class="card"><h2 class="step"><i>3</i>احفظ الفولدر</h2><button id="go">احفظ الفولدر</button><label style="display:block;text-align:center;margin-top:8px;font-size:15px"><input type="checkbox" id="snd" style="width:auto;display:inline;vertical-align:middle"> صوت «كاشير» لما الفولدر يجهز</label><div class="cnt" id="place"></div><div style="text-align:center"><button class="link" id="chg" style="display:none;color:#5fe0ff!important" onclick="rootDir=null;updPlace()">غيّر مكان الحفظ</button></div><div id="msg"></div></div>
 <div class="card" id="hist"><h2 class="step"><i>4</i>سجل الفولدرات</h2><div id="stats" class="cnt"></div><input type="text" id="hq" inputmode="numeric" placeholder="ابحث بالكود" style="font-size:18px;padding:10px;margin-top:8px"><div style="text-align:center;margin-top:8px"><button class="hbtn" id="exp" style="font-size:15px!important">تصدير القائمة (Excel / CSV)</button></div><details style="margin-top:10px"><summary id="clogsum" style="cursor:pointer;color:#5fe0ff"></summary><div id="clog" class="cnt" style="text-align:right"></div></details><div class="cnt" id="hl">لسه مفيش فولدرات متسجلة على الجهاز ده.</div></div>
-<p class="note">على Chrome بالكمبيوتر بتختار مكان مرة واحدة والفولدر باسم الكود بيتعمل جاهز بدون فك ضغط. على الموبايل الفولدر بينزل ملف ZIP واحد باسم الكود (الصور جوّاه) — عشان الصور ما تظهرش في صور التليفون. وكل صورة JPG مكتوب اسمها تحتها. الصور بتتعالج على جهازك ومفيش صورة بتترفع لأي مكان. قراءة الكود بتحمّل أداة OCR مجانية من الإنترنت أول مرة بس.</p>
+<p class="note">على Chrome بالكمبيوتر بتختار مكان مرة واحدة والفولدر باسم الكود بيتعمل جاهز بدون فك ضغط. وكل صورة JPG مكتوب اسمها تحتها. الصور بتتعالج على جهازك ومفيش صورة بتترفع لأي مكان. قراءة الكود بتحمّل أداة OCR مجانية من الإنترنت أول مرة بس.</p>
 <script>
 const NAMES=["محضر مخالفة","قرار إزالة","غرامة يومية","لفتة","إقرار","تعذر"];
 const msg=document.getElementById("msg"),grid=document.getElementById("grid"),cnt=document.getElementById("cnt"),box=document.getElementById("ocr"),codeEl=document.getElementById("code"),cam=document.getElementById("cam"),inp=document.getElementById("files"),clr=document.getElementById("clr");
@@ -384,9 +384,8 @@ document.getElementById("go").onclick=async()=>{
  const ok=m=>{chaching();resetAll();msg.className="ok";msg.textContent=m;window.scrollTo(0,0);};
  if(dir){try{await writeFolder(dir,folder,out.map(f=>({name:f.name.split("/")[1],blob:new Blob([f.data],{type:"image/jpeg"})})));
    ok(`تم، اتعمل فولدر ${folder} وفيه ${out.length} صور في المكان اللي اخترته. جاهز ترفعه.`);return}catch(e){window.__err=String(e)}}
- const zblob=zip(out.map(f=>({name:f.name,data:f.data})));
- const za=document.createElement("a");za.href=URL.createObjectURL(zblob);za.download=code+".zip";document.body.appendChild(za);za.click();za.remove();
- ok(`تم، نزلت فولدر ${code} كملف ZIP واحد فيه ${out.length} صور. فك الضغط هتلاقي فولدر باسم الكود — والصور مش هتظهر في صور التليفون.`);};
+ for(const f of out){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([f.data],{type:"image/jpeg"}));a.download=code+" - "+f.name.split("/")[1];document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}
+ ok(`نزلت ${out.length} صور منفصلة باسم الكود ${code}. (المتصفح ده مش بيعمل فولدر مباشر، استخدم Chrome على الكمبيوتر.)`);};
 </script></div>
 <script>
 function askFolder(code,have,suffixName){return new Promise(res=>{const o=document.createElement("div");o.id="fm";o.style.cssText="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl";
@@ -406,13 +405,19 @@ async function planFolder(dir,code,names){let sub=null;
  const over=names.filter(n=>have.includes(n)),keep=have.filter(n=>!names.includes(n));
  const m=(over.length?"هيتستبدل: "+over.join("، "):"مفيش ملف بنفس الاسم هيتستبدل")+(keep.length?"\nهيفضلوا زي ما هم: "+keep.join("، "):"")+"\nتأكد الاستبدال؟";
  if(!confirm(m))return null;return{name:code}}
-async function writeFolder(dir,folder,files){const sub=await dir.getDirectoryHandle(folder,{create:true});for(const f of files){const fh=await sub.getFileHandle(f.name,{create:true});const w=await fh.createWritable();await w.write(f.blob);await w.close()}}
+async function writeFolder(dir,folder,files){const sub=await dir.getDirectoryHandle(folder,{create:true});
+ try{const nh=await sub.getFileHandle(".nomedia",{create:true});const nw=await nh.createWritable();await nw.write(new Blob([]));await nw.close()}catch(e){}
+ for(const f of files){const fh=await sub.getFileHandle(f.name,{create:true});const w=await fh.createWritable();await w.write(f.blob);await w.close()}}
 </script>
 <script>
 let rootDir=null;
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("fh",1);r.onupgradeneeded=()=>{try{r.result.createObjectStore("h")}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbSet(k,v){try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function idbGet(k){try{const db=await idb();return await new Promise((res,rej)=>{const t=db.transaction("h","readonly");const q=t.objectStore("h").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){return null}}
+try{idbGet("root").then(h=>{if(h&&window.showDirectoryPicker){rootDir=h;updPlace()}})}catch(e){}
 async function getDir(){if(!window.showDirectoryPicker)return null;
  if(rootDir){try{if((await rootDir.queryPermission({mode:"readwrite"}))==="granted")return rootDir;if((await rootDir.requestPermission({mode:"readwrite"}))==="granted")return rootDir}catch(e){}rootDir=null}
- try{rootDir=await window.showDirectoryPicker({mode:"readwrite",startIn:"desktop"});updPlace();return rootDir}catch(e){if(e&&e.name==="AbortError")return"abort";return null}}
+ try{rootDir=await window.showDirectoryPicker({mode:"readwrite",startIn:"desktop"});updPlace();idbSet("root",rootDir);return rootDir}catch(e){if(e&&e.name==="AbortError")return"abort";window.__fsErr=String(e&&e.name||e);return null}}
 function updPlace(){const el=document.getElementById("place");if(!el)return;el.textContent=rootDir?"مكان الحفظ: "+rootDir.name+" (اتحفظ، مش هيسألك تاني)":"";document.getElementById("chg").style.display=rootDir?"inline":"none"}
 function dayKey(t){return new Date(t).toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})}
 function csvExport(a){const rows=[["كود المتغير","التاريخ","الوقت","عدد الصور"]];a.slice().reverse().forEach(r=>{const d=new Date(r.ts);rows.push([r.code,d.toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"}),d.toLocaleTimeString("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit"}),r.files.length])});
@@ -438,8 +443,7 @@ async function hList(){const el=document.getElementById("hl");let a=[];try{a=awa
 async function hDl(id,b){const r=await hGet(id);if(!r)return;let dir=null;
  dir=await getDir();if(dir==="abort")return;
  if(dir){try{const pl=await planFolder(dir,r.code,r.files.map(f=>f.name));if(pl===null){b.textContent="اتلغى (مفيش حاجة اتغيرت)";setTimeout(()=>{b.textContent="احفظ الفولدر"},2500);return}await writeFolder(dir,pl.name,r.files);b.textContent=pl.name===r.code?"تم الحفظ ✓":"تم الحفظ في "+pl.name+" ✓";return}catch(e){window.__err=String(e)}}
- const zf=[];for(const f of r.files){zf.push({name:r.code+"/"+f.name,data:new Uint8Array(await f.blob.arrayBuffer())})}
- const zblob=zip(zf);const a=document.createElement("a");a.href=URL.createObjectURL(zblob);a.download=r.code+".zip";document.body.appendChild(a);a.click();a.remove();b.textContent="نزلت ZIP ✓"}
+ for(const f of r.files){const a=document.createElement("a");a.href=URL.createObjectURL(f.blob);a.download=r.code+" - "+f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(z=>setTimeout(z,400))}b.textContent="نزلت الصور ✓"}
 hList();document.getElementById("hq").oninput=hList;document.getElementById("exp").onclick=()=>csvExport(window.__all||[]);
 </script>
 <script>
