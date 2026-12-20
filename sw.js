@@ -100,7 +100,7 @@ self.addEventListener('fetch',function(e){
   if(u.hostname===SYNC_HOST) return;                    /* sync always goes to the network */
 
   /* map tiles: keep the ones he actually looked at, bounded, no bulk pre-download */
-  if(u.hostname==='tile.openstreetmap.org'){
+  if(u.hostname==='tile.openstreetmap.org'||u.hostname==='server.arcgisonline.com'){
     e.respondWith((async function(){
       const c=await caches.open(TILES);
       const hit=await c.match(req);
