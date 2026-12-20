@@ -208,7 +208,7 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <div class="noprint" style="margin-top:10px">
         <button type="button" id="meaBtn" class="hbtn" style="font-size:14px!important">قياس المساحة من الخريطة</button>
         <div id="meaBox" style="display:none;margin-top:10px">
-          <canvas id="meaCv" style="width:100%;max-width:340px;aspect-ratio:1/1;display:block;margin:0 auto;border-radius:10px;border:1px solid #cfe0d8;background:#e9e9e9;touch-action:none"></canvas>
+          <canvas id="meaCv" style="width:100%;max-width:660px;aspect-ratio:4/3;display:block;margin:0 auto;border-radius:10px;border:1px solid #cfe0d8;background:#e9e9e9;touch-action:none"></canvas>
           <div class="cnt" id="meaInfo" style="text-align:center;margin-top:6px">العلامة الحمراء = إحداثيات المحضر. دوس على أركان المبنى حواليها.</div>
           <div class="cnt" style="text-align:center;font-size:11px;opacity:.7">صور القمر الصناعي: Esri World Imagery</div>
           <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -1526,12 +1526,30 @@ function dupReset(){ dupAckKey=null; dupPending=null; paintDup(null,false,null);
 var MEA={z:19,pts:[],tiles:{},loading:{},lat:null,lon:null,cv:null,g:null,dpr:1};
 function meaCenterPx(){return {x:lon2x(MEA.lon,MEA.z),y:lat2y(MEA.lat,MEA.z)};}
 function meaSize(){var cv=MEA.cv;if(!cv)return;var r=cv.getBoundingClientRect();var d=Math.min(2,window.devicePixelRatio||1);var w=Math.round((r.width||320)*d);cv.width=w;cv.height=w;MEA.dpr=d;}
+function meaURL(z,x,y){return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;}
+function meaBlank(im){
+  try{
+    var c=document.createElement('canvas');c.width=16;c.height=16;
+    var g=c.getContext('2d');g.drawImage(im,0,0,16,16);
+    var d=g.getImageData(0,0,16,16).data,i,v,s=0,s2=0,n=0;
+    for(i=0;i<d.length;i+=4){v=(d[i]+d[i+1]+d[i+2])/3;s+=v;s2+=v*v;n++;}
+    var m=s/n,va=s2/n-m*m;
+    return (Math.abs(m-204)<8&&va<40);
+  }catch(e){return false;}
+}
+function meaProbe(z,cb){
+  var x=Math.floor(lon2x(MEA.lon,z)/256),y=Math.floor(lat2y(MEA.lat,z)/256);
+  var im=new Image();im.crossOrigin='anonymous';
+  im.onload=function(){cb(!meaBlank(im));};
+  im.onerror=function(){cb(false);};
+  im.src=meaURL(z,x,y);
+}
 function meaLoad(key,x,y){
   if(MEA.loading[key])return;MEA.loading[key]=1;
   var im=new Image();im.crossOrigin='anonymous';
   im.onload=function(){MEA.tiles[key]=im;delete MEA.loading[key];meaPaint();};
   im.onerror=function(){delete MEA.loading[key];};
-  im.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+MEA.z+'/'+y+'/'+x;
+  im.src=meaURL(MEA.z,x,y);
 }
 function meaPt(ll){
   var c=meaCenterPx();
@@ -1606,6 +1624,14 @@ function meaOpen(){
   if(MEA.lat==null||MEA.lon==null){MEA.lat=31.2001234;MEA.lon=29.9187654;}
   MEA.pts=[];meaSize();meaPaint();meaInfo();
   var nt=$('meaNote');if(nt)nt.textContent='';
+  var zs=[20,19,18,17];
+  (function step(i){
+    if(i>=zs.length){MEA.z=18;meaPaint();return;}
+    meaProbe(zs[i],function(ok){
+      if(ok){MEA.z=zs[i];meaPaint();if(nt&&zs[i]<20)nt.textContent='أقرب صور متاحة هنا على زوم '+zs[i]+'.';}
+      else step(i+1);
+    });
+  })(0);
 }
 function meaPut(){
   var a=Math.round(meaAreaM2(MEA.pts));
@@ -1623,7 +1649,7 @@ function meaPut(){
   var pu=$('meaPut');if(pu)pu.addEventListener('click',meaPut);
   var un=$('meaUndo');if(un)un.addEventListener('click',function(){MEA.pts.pop();meaPaint();meaInfo();});
   var cl=$('meaClear');if(cl)cl.addEventListener('click',function(){MEA.pts=[];meaPaint();meaInfo();});
-  var zi=$('meaZin');if(zi)zi.addEventListener('click',function(){if(MEA.z<19){MEA.z++;meaPaint();}});
+  var zi=$('meaZin');if(zi)zi.addEventListener('click',function(){if(MEA.z<20){MEA.z++;meaPaint();}});
   var zo=$('meaZout');if(zo)zo.addEventListener('click',function(){if(MEA.z>16){MEA.z--;meaPaint();}});
   window.addEventListener('resize',function(){if(MEA.cv&&$('meaBox')&&$('meaBox').style.display!=='none'){meaSize();meaPaint();}});
 })();
