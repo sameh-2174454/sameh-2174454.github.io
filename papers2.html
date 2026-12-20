@@ -207,6 +207,7 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <p class="mapnote" id="mapNote">تعذر إنشاء الخريطة من الإحداثيات، تم استخدام الخريطة الأصلية.</p>
       <div class="noprint" style="margin-top:10px">
         <button type="button" id="meaBtn" class="hbtn" style="font-size:14px!important">قياس المساحة من الخريطة</button>
+        <div class="cnt" id="meaErr" style="display:none;text-align:center;margin-top:6px;color:#8a1f1f"></div>
         <div id="meaBox" style="display:none;margin-top:10px">
           <canvas id="meaCv" style="width:100%;max-width:660px;aspect-ratio:4/3;display:block;margin:0 auto;border-radius:10px;border:1px solid #cfe0d8;background:#e9e9e9;touch-action:none"></canvas>
           <div class="cnt" id="meaInfo" style="text-align:center;margin-top:6px">العلامة الحمراء = إحداثيات المحضر. دوس على أركان المبنى حواليها.</div>
@@ -1180,7 +1181,7 @@ function applyCase(c){
   var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm','eng'];
   ids.forEach(function(k){ var el=$(k); if(el) el.value = c[k]==null? '' : c[k]; });
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
-  CURID=c.id; dupReset(); render();
+  CURID=c.id; dupReset(); render(); try{meaCaseChanged();}catch(e){}
   if(c.total){ var v=readVals(); if(String(c.total)!==String(v.calc)){ t.value=c.total; t.dataset.manual='1'; render(); } }
   updEditBar();
   if($('qList')) $('qList').style.display='none';
@@ -1196,7 +1197,7 @@ function newCase(){
   var d=new Date(), p=function(x){return String(x).padStart(2,'0')};
   var di=$('dInspect'); if(di) di.value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
   var tm=$('tm'); if(tm) tm.value='13:00';
-  CURID=null; dupReset(); updEditBar(); render(); msg('محضر جديد فاضي.');
+  CURID=null; dupReset(); updEditBar(); render(); try{meaCaseChanged();}catch(e){} msg('محضر جديد فاضي.');
   try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
 }
 
@@ -1564,14 +1565,15 @@ function meaPaint(){
   var c=meaCenterPx(),cx=c.x/s,cy=c.y/s,VW=W/s,VH=H/s;
   var x0=cx-VW/2,y0=cy-VH/2;
   var tx0=Math.floor(x0/ts),ty0=Math.floor(y0/ts),tx1=Math.floor((x0+VW)/ts),ty1=Math.floor((y0+VH)/ts);
-  var max=Math.pow(2,it),tx,ty;
+  var max=Math.pow(2,it),tx,ty,drew=0;
   for(tx=tx0;tx<=tx1;tx++)for(ty=ty0;ty<=ty1;ty++){
     if(ty<0||ty>=max)continue;
     var wx=((tx%max)+max)%max,key=it+'/'+wx+'/'+ty;
     var xx=(tx*ts-x0)*s,yy=(ty*ts-y0)*s;
-    if(MEA.tiles[key]){try{g.drawImage(MEA.tiles[key],xx,yy,ts*s,ts*s);}catch(e){}}
+    if(MEA.tiles[key]){try{g.drawImage(MEA.tiles[key],xx,yy,ts*s,ts*s);drew++;}catch(e){}}
     else meaLoad(key,it,wx,ty);
   }
+  MEA.imOk=drew>0;
   /* العلامة الحمراء على إحداثيات المحضر (نص الشاشة) */
   var mx=W/2,my=H/2,rr=Math.max(7,7*MEA.dpr);
   g.beginPath();g.arc(mx,my,rr+3,0,6.2832);g.strokeStyle='#ffffff';g.lineWidth=Math.max(4,4*MEA.dpr);g.stroke();
@@ -1604,7 +1606,7 @@ function meaInfo(){
   var el=$('meaInfo');if(!el)return;
   var a=meaAreaM2(MEA.pts);
   if(MEA.pts.length<3){el.textContent=MEA.pts.length?('حددت '+MEA.pts.length+' نقطة — دوس على ركنين كمان على الأقل.'):'العلامة الحمراء = إحداثيات المحضر. دوس على أركان المبنى حواليها.';return;}
-  el.textContent='المساحة: '+Math.round(a)+' م² ('+MEA.pts.length+' نقطة)';
+  el.textContent='تقدير المساحة: '+Math.round(a)+' م² ('+MEA.pts.length+' نقطة)';
 }
 function meaTap(ev){
   ev.preventDefault();
@@ -1617,30 +1619,54 @@ function meaTap(ev){
   var lat=Math.atan(Math.sinh(Math.PI*(1-2*wy/n)))*180/Math.PI;
   MEA.pts.push([lat,lon]);meaPaint();meaInfo();
 }
+function meaErr(t){var el=$('meaErr');if(!el)return;el.textContent=t||'';el.style.display=t?'block':'none';}
+function meaFp(){
+  var g=function(id){var el=$(id);return el?String(el.value||''):'';};
+  var n=parseFloat(g('n')),e=parseFloat(g('e'));
+  return (typeof CURID!=='undefined'&&CURID?CURID:'-')+'|'+g('code').trim()+'|'+(isFinite(n)?n.toFixed(6):'x')+'|'+(isFinite(e)?e.toFixed(6):'x');
+}
+function meaClose(){
+  var box=$('meaBox');if(box)box.style.display='none';
+  MEA.lat=null;MEA.lon=null;MEA.pts=[];MEA.fp='';MEA.imOk=false;MEA.cv=null;MEA.g=null;MEA.loading={};
+  var nt=$('meaNote');if(nt)nt.textContent='';
+}
+function meaCaseChanged(){
+  var box=$('meaBox');if(!box||box.style.display==='none')return;
+  if(MEA.fp!==meaFp()){meaClose();meaErr('الإحداثيات أو المحضر اتغيّر — الخريطة اتقفلت والرسمة اتمسحت. افتحها تاني للمكان الجديد.');}
+}
 function meaOpen(){
   var box=$('meaBox');if(!box)return;
+  var nEl=$('n'),eEl=$('e');
+  var n=nEl?parseFloat(nEl.value):NaN,e=eEl?parseFloat(eEl.value):NaN;
+  if(!(isFinite(n)&&isFinite(e)&&n>-90&&n<90&&e>-180&&e<180)){
+    meaClose();
+    meaErr('مفيش إحداثيات صحيحة في المحضر — اكتب خط الطول والعرض الأول وبعدها افتح الخريطة. الخريطة مش بتفتح على مكان قديم ولا على مكان افتراضي.');
+    return;
+  }
+  meaErr('');
+  MEA.lat=n;MEA.lon=e;MEA.pts=[];MEA.imOk=false;MEA.fp=meaFp();MEA.loading={};
   box.style.display='block';
   MEA.cv=$('meaCv');MEA.g=MEA.cv?MEA.cv.getContext('2d'):null;
-  var n=parseFloat(($('n')||{}).value),e=parseFloat(($('e')||{}).value);
-  if(isFinite(n)&&isFinite(e)&&n>-90&&n<90&&e>-180&&e<180){MEA.lat=n;MEA.lon=e;}
-  if(MEA.lat==null||MEA.lon==null){MEA.lat=31.2001234;MEA.lon=29.9187654;}
-  MEA.pts=[];meaSize();meaPaint();meaInfo();
-  var nt=$('meaNote');if(nt)nt.textContent='';
+  meaSize();meaPaint();meaInfo();
+  var nt=$('meaNote');if(nt)nt.textContent='بنجهّز صور القمر الصناعي…';
   var zs=[20,19,18,17];
   (function step(i){
-    if(i>=zs.length){MEA.iz=18;MEA.z=20;meaPaint();if(nt)nt.textContent='مفيش صور واضحة هنا — جرّب مكان تاني.';return;}
+    if(i>=zs.length){meaClose();meaErr('صور القمر الصناعي مش متاحة هنا دلوقتي — الخريطة اتقفلت عشان ما ترسمش على رمادي. جرّب تاني بعد شوية، أو اكتب المساحة بإيدك.');return;}
     meaProbe(zs[i],function(ok){
       if(!ok){step(i+1);return;}
       MEA.iz=zs[i];MEA.z=20;meaPaint();
-      if(nt&&zs[i]<20)nt.textContent='الصور الأصلية هنا على زوم '+zs[i]+' ومكبّرة عشان المبنى يبان أكبر. المساحة محسوبة من الإحداثيات زي ما هي.';
+      if(nt)nt.textContent='الصور الأصلية هنا على زوم '+zs[i]+'. المساحة تقدير من الصور — راجعها على المساحة المعتمدة قبل ما تحسب الرسم.';
     });
   })(0);
 }
 function meaPut(){
+  if(MEA.fp!==meaFp()){meaClose();meaErr('المحضر أو الإحداثيات اتغيّر بعد ما رسمت — المساحة دي مش بتاعة المحضر الحالي. افتح الخريطة من جديد للمكان الصح.');return;}
+  if(!MEA.imOk){meaErr('صور القمر الصناعي مالنزّلتش، ومش هنحسب مساحة على رمادي. اقفل الخريطة وافتحها تاني.');return;}
   var a=Math.round(meaAreaM2(MEA.pts));
-  if(!(a>0)){var el=$('meaInfo');if(el)el.textContent='حدد ٣ نقاط على الأقل الأول.';return;}
+  if(!(a>0)){meaErr('حدد ٣ نقاط على الأقل على أركان المبنى الأول.');return;}
+  meaErr('');
   var q=$('sqm');if(q){q.value=String(a);q.dispatchEvent(new Event('input',{bubbles:true}));}
-  var nt=$('meaNote');if(nt)nt.textContent='من الخريطة: '+a+' م² — راجعها وعدّلها لو مش مظبوطة.';
+  var nt=$('meaNote');if(nt)nt.textContent='من الخريطة: '+a+' م² — تقدير من صور القمر الصناعي مش قياس مساحي. راجعه على المساحة المعتمدة قبل ما يحسب الرسم.';
   try{render()}catch(e){}
 }
 (function(){
@@ -1652,6 +1678,8 @@ function meaPut(){
   var pu=$('meaPut');if(pu)pu.addEventListener('click',meaPut);
   var un=$('meaUndo');if(un)un.addEventListener('click',function(){MEA.pts.pop();meaPaint();meaInfo();});
   var cl=$('meaClear');if(cl)cl.addEventListener('click',function(){MEA.pts=[];meaPaint();meaInfo();});
+  ['code','n','e'].forEach(function(id){var el=$(id);if(el)el.addEventListener('input',function(){try{meaCaseChanged();}catch(e){}});});
+  try{setInterval(function(){try{meaCaseChanged();}catch(e){}},700);}catch(e){}
   var zi=$('meaZin');if(zi)zi.addEventListener('click',function(){if(MEA.z<21){MEA.z++;meaPaint();}});
   var zo=$('meaZout');if(zo)zo.addEventListener('click',function(){if(MEA.z>16){MEA.z--;meaPaint();}});
   window.addEventListener('resize',function(){if(MEA.cv&&$('meaBox')&&$('meaBox').style.display!=='none'){meaSize();meaPaint();}});
