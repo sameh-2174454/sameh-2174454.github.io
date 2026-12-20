@@ -1583,7 +1583,7 @@ function meaAreaM2(pts){
 function meaInfo(){
   var el=$('meaInfo');if(!el)return;
   var a=meaAreaM2(MEA.pts);
-  if(MEA.pts.length<3){el.textContent=MEA.pts.length?('حددت '+MEA.pts.length+' نقطة — دوس على ركنين كمان على الأقل.'):'دوس على أركان المبنى على الخريطة.';return;}
+  if(MEA.pts.length<3){el.textContent=MEA.pts.length?('حددت '+MEA.pts.length+' نقطة — دوس على ركنين كمان على الأقل.'):'العلامة الحمراء = إحداثيات المحضر. دوس على أركان المبنى حواليها.';return;}
   el.textContent='المساحة: '+Math.round(a)+' م² ('+MEA.pts.length+' نقطة)';
 }
 function meaTap(ev){
