@@ -1523,7 +1523,7 @@ function dupReset(){ dupAckKey=null; dupPending=null; paintDup(null,false,null);
 
 
 /* ---- قياس المساحة من الخريطة (على الشاشة بس، مش في الورق) ---- */
-var MEA={z:19,pts:[],tiles:{},loading:{},lat:null,lon:null,cv:null,g:null,dpr:1};
+var MEA={z:20,iz:20,pts:[],tiles:{},loading:{},lat:null,lon:null,cv:null,g:null,dpr:1};
 function meaCenterPx(){return {x:lon2x(MEA.lon,MEA.z),y:lat2y(MEA.lat,MEA.z)};}
 function meaSize(){var cv=MEA.cv;if(!cv)return;var r=cv.getBoundingClientRect();var d=Math.min(2,window.devicePixelRatio||1);var w=Math.round((r.width||320)*d);cv.width=w;cv.height=w;MEA.dpr=d;}
 function meaURL(z,x,y){return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;}
@@ -1544,12 +1544,12 @@ function meaProbe(z,cb){
   im.onerror=function(){cb(false);};
   im.src=meaURL(z,x,y);
 }
-function meaLoad(key,x,y){
+function meaLoad(key,it,x,y){
   if(MEA.loading[key])return;MEA.loading[key]=1;
   var im=new Image();im.crossOrigin='anonymous';
   im.onload=function(){MEA.tiles[key]=im;delete MEA.loading[key];meaPaint();};
   im.onerror=function(){delete MEA.loading[key];};
-  im.src=meaURL(MEA.z,x,y);
+  im.src=meaURL(it,x,y);
 }
 function meaPt(ll){
   var c=meaCenterPx();
@@ -1560,15 +1560,17 @@ function meaPaint(){
   var W=cv.width,H=cv.height,g=MEA.g,ts=256;
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#e9e9e9';g.fillRect(0,0,W,H);
   if(MEA.lat==null||MEA.lon==null)return;
-  var c=meaCenterPx(),x0=c.x-W/2,y0=c.y-H/2;
-  var tx0=Math.floor(x0/ts),ty0=Math.floor(y0/ts),tx1=Math.floor((x0+W)/ts),ty1=Math.floor((y0+H)/ts);
-  var max=Math.pow(2,MEA.z),tx,ty;
+  var it=Math.min(MEA.z,MEA.iz||MEA.z),s=Math.pow(2,MEA.z-it);
+  var c=meaCenterPx(),cx=c.x/s,cy=c.y/s,VW=W/s,VH=H/s;
+  var x0=cx-VW/2,y0=cy-VH/2;
+  var tx0=Math.floor(x0/ts),ty0=Math.floor(y0/ts),tx1=Math.floor((x0+VW)/ts),ty1=Math.floor((y0+VH)/ts);
+  var max=Math.pow(2,it),tx,ty;
   for(tx=tx0;tx<=tx1;tx++)for(ty=ty0;ty<=ty1;ty++){
     if(ty<0||ty>=max)continue;
-    var wx=((tx%max)+max)%max,key=MEA.z+'/'+wx+'/'+ty;
-    var xx=tx*ts-x0,yy=ty*ts-y0;
-    if(MEA.tiles[key]){try{g.drawImage(MEA.tiles[key],xx,yy,ts,ts);}catch(e){}}
-    else meaLoad(key,wx,ty);
+    var wx=((tx%max)+max)%max,key=it+'/'+wx+'/'+ty;
+    var xx=(tx*ts-x0)*s,yy=(ty*ts-y0)*s;
+    if(MEA.tiles[key]){try{g.drawImage(MEA.tiles[key],xx,yy,ts*s,ts*s);}catch(e){}}
+    else meaLoad(key,it,wx,ty);
   }
   /* العلامة الحمراء على إحداثيات المحضر (نص الشاشة) */
   var mx=W/2,my=H/2,rr=Math.max(7,7*MEA.dpr);
@@ -1626,10 +1628,11 @@ function meaOpen(){
   var nt=$('meaNote');if(nt)nt.textContent='';
   var zs=[20,19,18,17];
   (function step(i){
-    if(i>=zs.length){MEA.z=18;meaPaint();return;}
+    if(i>=zs.length){MEA.iz=18;MEA.z=20;meaPaint();if(nt)nt.textContent='مفيش صور واضحة هنا — جرّب مكان تاني.';return;}
     meaProbe(zs[i],function(ok){
-      if(ok){MEA.z=zs[i];meaPaint();if(nt&&zs[i]<20)nt.textContent='أقرب صور متاحة هنا على زوم '+zs[i]+'.';}
-      else step(i+1);
+      if(!ok){step(i+1);return;}
+      MEA.iz=zs[i];MEA.z=20;meaPaint();
+      if(nt&&zs[i]<20)nt.textContent='الصور الأصلية هنا على زوم '+zs[i]+' ومكبّرة عشان المبنى يبان أكبر. المساحة محسوبة من الإحداثيات زي ما هي.';
     });
   })(0);
 }
@@ -1649,7 +1652,7 @@ function meaPut(){
   var pu=$('meaPut');if(pu)pu.addEventListener('click',meaPut);
   var un=$('meaUndo');if(un)un.addEventListener('click',function(){MEA.pts.pop();meaPaint();meaInfo();});
   var cl=$('meaClear');if(cl)cl.addEventListener('click',function(){MEA.pts=[];meaPaint();meaInfo();});
-  var zi=$('meaZin');if(zi)zi.addEventListener('click',function(){if(MEA.z<20){MEA.z++;meaPaint();}});
+  var zi=$('meaZin');if(zi)zi.addEventListener('click',function(){if(MEA.z<21){MEA.z++;meaPaint();}});
   var zo=$('meaZout');if(zo)zo.addEventListener('click',function(){if(MEA.z>16){MEA.z--;meaPaint();}});
   window.addEventListener('resize',function(){if(MEA.cv&&$('meaBox')&&$('meaBox').style.display!=='none'){meaSize();meaPaint();}});
 })();
