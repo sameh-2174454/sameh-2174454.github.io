@@ -1525,7 +1525,7 @@ function dupReset(){ dupAckKey=null; dupPending=null; paintDup(null,false,null);
 /* ---- قياس المساحة من الخريطة (على الشاشة بس، مش في الورق) ---- */
 var MEA={z:20,iz:20,pts:[],tiles:{},loading:{},lat:null,lon:null,cv:null,g:null,dpr:1};
 function meaCenterPx(){return {x:lon2x(MEA.lon,MEA.z),y:lat2y(MEA.lat,MEA.z)};}
-function meaSize(){var cv=MEA.cv;if(!cv)return;var r=cv.getBoundingClientRect();var d=Math.min(2,window.devicePixelRatio||1);var w=Math.round((r.width||320)*d);cv.width=w;cv.height=w;MEA.dpr=d;}
+function meaSize(){var cv=MEA.cv;if(!cv)return;var r=cv.getBoundingClientRect();var d=Math.min(2,window.devicePixelRatio||1);var w=Math.round((r.width||320)*d),h=Math.round((r.height||240)*d);if(w<40||h<40)return;cv.width=w;cv.height=h;MEA.dpr=d;}
 function meaURL(z,x,y){return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;}
 function meaBlank(im){
   try{
