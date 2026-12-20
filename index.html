@@ -173,7 +173,10 @@ input[type=text]:focus{border-color:#35d6ff!important;box-shadow:0 0 18px rgba(5
 <input type="file" id="files" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></div>
 <div class="card"><h2 class="step"><i>2</i>كود المتغير (بيتقرا من الصور)</h2><div id="first" style="display:none;margin-bottom:12px"><div class="cnt" id="firstcap" style="font-weight:bold;margin-bottom:6px"></div><canvas id="firstcv" style="display:block;width:100%;border-radius:10px;border:2px solid #35d6ff;background:#000"></canvas></div><input type="text" id="code" inputmode="numeric" placeholder="بيتكتب لوحده"><img id="strip" alt="" style="display:none"><div class="cnt" id="ocr"></div><div id="alts"></div><button id="okc" style="display:none;margin-top:10px">الكود صح ✓</button><button id="rev" style="display:none;margin-top:10px;background:#0b4a63">راجع الكود (قراءة أعمق)</button><div id="deep" class="cnt" style="text-align:right"></div></div>
 <div class="card"><h2 class="step"><i>3</i>احفظ الفولدر</h2><button id="go">احفظ الفولدر</button><label style="display:block;text-align:center;margin-top:8px;font-size:15px"><input type="checkbox" id="snd" style="width:auto;display:inline;vertical-align:middle"> صوت «كاشير» لما الفولدر يجهز</label><div class="cnt" id="place"></div><div style="text-align:center"><button class="link" id="chg" style="display:none;color:#5fe0ff!important" onclick="rootDir=null;updPlace()">غيّر مكان الحفظ</button></div><div id="msg"></div></div>
-<div class="card" id="hist"><h2 class="step"><i>4</i>سجل الفولدرات</h2><div id="stats" class="cnt"></div><input type="text" id="hq" inputmode="numeric" placeholder="ابحث بالكود" style="font-size:18px;padding:10px;margin-top:8px"><div style="text-align:center;margin-top:8px"><button class="hbtn" id="exp" style="font-size:15px!important">تصدير القائمة (Excel / CSV)</button></div><details style="margin-top:10px"><summary id="clogsum" style="cursor:pointer;color:#5fe0ff"></summary><div id="clog" class="cnt" style="text-align:right"></div></details><div class="cnt" id="hl">لسه مفيش فولدرات متسجلة على الجهاز ده.</div></div>
+<div class="card" id="hist"><h2 class="step"><i>4</i>سجل الفولدرات</h2><div id="stats" class="cnt"></div><input type="text" id="hq" inputmode="numeric" placeholder="ابحث بالكود" style="font-size:18px;padding:10px;margin-top:8px"><div style="text-align:center;margin-top:8px"><button class="hbtn" id="exp" style="font-size:15px!important">تصدير القائمة (Excel / CSV)</button>
+<button class="hbtn" id="imp" style="font-size:15px!important;margin-top:8px">استورد فولدرات من صور التليفون</button>
+<input type="file" id="impf" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
+<div id="impmsg" class="cnt" style="text-align:center;margin-top:6px"></div></div><details style="margin-top:10px"><summary id="clogsum" style="cursor:pointer;color:#5fe0ff"></summary><div id="clog" class="cnt" style="text-align:right"></div></details><div class="cnt" id="hl">لسه مفيش فولدرات متسجلة على الجهاز ده.</div></div>
 <p class="note">على Chrome بالكمبيوتر بتختار مكان مرة واحدة والفولدر باسم الكود بيتعمل جاهز بدون فك ضغط. وكل صورة JPG مكتوب اسمها تحتها. الصور بتتعالج على جهازك ومفيش صورة بتترفع لأي مكان. قراءة الكود بتحمّل أداة OCR مجانية من الإنترنت أول مرة بس.</p>
 <script>
 const NAMES=["محضر مخالفة","قرار إزالة","غرامة يومية","لفتة","إقرار","تعذر"];
@@ -444,6 +447,46 @@ async function hDl(id,b){const r=await hGet(id);if(!r)return;let dir=null;
  dir=await getDir();if(dir==="abort")return;
  if(dir){try{const pl=await planFolder(dir,r.code,r.files.map(f=>f.name));if(pl===null){b.textContent="اتلغى (مفيش حاجة اتغيرت)";setTimeout(()=>{b.textContent="احفظ الفولدر"},2500);return}await writeFolder(dir,pl.name,r.files);b.textContent=pl.name===r.code?"تم الحفظ ✓":"تم الحفظ في "+pl.name+" ✓";return}catch(e){window.__err=String(e)}}
  for(const f of r.files){const a=document.createElement("a");a.href=URL.createObjectURL(f.blob);a.download=r.code+" - "+f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(z=>setTimeout(z,400))}b.textContent="نزلت الصور ✓"}
+function impCodeOf(name){
+ var base=String(name||"").replace(/\.[a-z0-9]+$/i,"").replace(/\s*\(\d+\)\s*$/,"").trim();
+ var i=base.indexOf(" - ");
+ if(i<0)return null;
+ var code=base.slice(0,i).trim(),paper=base.slice(i+3).trim();
+ if(!code||code.length<3)return null;
+ return{code:code,paper:paper};
+}
+async function impRun(list){
+ var msg=document.getElementById("impmsg");if(!msg)return;
+ var files=[],i;for(i=0;i<list.length;i++)files.push(list[i]);
+ if(!files.length)return;
+ msg.className="cnt";msg.textContent="بقرا الصور…";
+ var groups={},skipped=0;
+ for(i=0;i<files.length;i++){var p=impCodeOf(files[i].name||"");if(!p){skipped++;continue}(groups[p.code]=groups[p.code]||[]).push({paper:p.paper,file:files[i]})}
+ var codes=Object.keys(groups);
+ if(!codes.length){msg.className="cnt err";msg.textContent="مفيش صور بأسماء فولدرات. الاسم لازم يكون بالشكل: الكود - اسم الورقة.jpg";return}
+ var all=[];try{all=await hAll()}catch(e){}
+ var have={};all.forEach(function(r){if(r&&r.code)have[String(r.code)]=1});
+ var added=0,already=0,failed=0;
+ for(var j=0;j<codes.length;j++){
+  var code=codes[j];
+  if(have[code]){already++;continue}
+  var arr=groups[code].sort(function(a,b){var ia=NAMES.indexOf(a.paper),ib=NAMES.indexOf(b.paper);if(ia<0)ia=99;if(ib<0)ib=99;return ia-ib});
+  var out=[];
+  for(var k=0;k<arr.length;k++){
+   var paper=arr[k].paper||("ورقة "+(k+1));
+   var buf=new Uint8Array(await arr[k].file.arrayBuffer());
+   out.push({name:code+"/"+paper+".jpg",data:buf});
+  }
+  try{await hSave(code,out);added++;have[code]=1}catch(e){failed++}
+  msg.className="cnt";msg.textContent="بضيف… "+added+" فولدر";
+ }
+ try{hList()}catch(e){}
+ try{if(localStorage.getItem(SYNC_LS))schedulePush(1500)}catch(e){}
+ msg.className="cnt";
+ msg.textContent="تم: ضفت "+added+" فولدر، و"+already+" كانوا موجودين في السجل بالفعل."+(failed?(" فشل "+failed+"."):"")+(skipped?(" (سيبت "+skipped+" صورة اسمهاش مش زي أسماء الفولدرات)"):"");
+}
+(function(){var b=document.getElementById("imp"),f=document.getElementById("impf");
+ if(b&&f){b.onclick=function(){f.value="";f.click()};f.onchange=function(){impRun(this.files)}}})();
 hList();document.getElementById("hq").oninput=hList;document.getElementById("exp").onclick=()=>csvExport(window.__all||[]);
 </script>
 <script>
