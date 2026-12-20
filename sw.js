@@ -7,7 +7,7 @@ const LATE_FILES=['./papers2.html'];
 const IMGS=['./pg-1.jpg','./pg-2.jpg','./pg-3.jpg','./pg-4.jpg','./pg-5.jpg'];
 const STATE_URL=new URL('__offline.json',self.registration.scope).href;
 const SYNC_HOST='folder-sync.sameh-sameh486-ss-8c3.workers.dev';
-const TILES='tiles-v1';
+const TILES='tiles-v2';
 const OCR_ASSETS=[
   'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/tesseract.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
@@ -106,8 +106,8 @@ self.addEventListener('fetch',function(e){
       const hit=await c.match(req);
       if(hit) return hit;
       try{
-        const r=await fetch(req,{mode:'no-cors'});
-        if(r) await c.put(req,r.clone());
+        const r=await fetch(req);
+        if(r&&(r.ok||r.type==='opaque')) await c.put(req,r.clone());
         try{
           const keys=await c.keys();
           for(let i=0;i<keys.length-TILE_CAP;i++) await c.delete(keys[i]);
