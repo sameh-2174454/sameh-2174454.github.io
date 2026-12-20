@@ -1649,6 +1649,11 @@ function meaOpen(){
   MEA.cv=$('meaCv');MEA.g=MEA.cv?MEA.cv.getContext('2d'):null;
   meaSize();meaPaint();meaInfo();
   var nt=$('meaNote');if(nt)nt.textContent='بنجهّز صور القمر الصناعي…';
+  var t0=Date.now();
+  var wd=setInterval(function(){
+    if(!MEA.cv||MEA.imOk){clearInterval(wd);return;}
+    if(Date.now()-t0>15000){clearInterval(wd);meaClose();meaErr('صور القمر الصناعي مالنزّلتش في الوقت — الخريطة اتقفلت عشان ما ترسمش على رمادي. جرّب تاني.');}
+  },1000);
   var zs=[20,19,18,17];
   (function step(i){
     if(i>=zs.length){meaClose();meaErr('صور القمر الصناعي مش متاحة هنا دلوقتي — الخريطة اتقفلت عشان ما ترسمش على رمادي. جرّب تاني بعد شوية، أو اكتب المساحة بإيدك.');return;}
