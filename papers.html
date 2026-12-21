@@ -175,6 +175,11 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <label for="eng">المهندس محرر المحضر</label>
       <input id="eng" type="text" autocomplete="off" value="سامح محمد" placeholder="الاسم اللي بيطبع على الورق">
       <p class="hint">الاسم ده بيطبع في قرار الإزالة وقرار الإيقاف ومحضر المخالفة. غيّره هنا مرة واحدة وبيمشي على الأوراق كلها.</p>
+      <label for="stamp" style="display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-weight:700">
+        <input id="stamp" type="checkbox" checked style="width:22px;height:22px;flex:0 0 auto;margin-top:2px">
+        <span>جملة: تم تحرير الإجراءات بناءً على رصد و معاينة إدارة المتغيرات المكانية</span>
+      </label>
+      <p class="hint">بتظهر في أول ٣ ورقات: قرار الإزالة، قرار الإيقاف، ومحضر المخالفة. شيل العلامة لو مش عايزها — الخانة تفضل فاضية والمقاس ما بيتغيّرش.</p>
     </div>
 
     <div class="card">
@@ -491,7 +496,8 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
 })(typeof window!=='undefined'?window:global);
 </script>
 <script>var OPS=[
-[{"f": "code", "x2": 220.1, "y": 97.2, "s": 12, "t": "num", "b": 1, "c": [167, 222], "cy": [101.6, 112.5], "base": 111.0},
+[{"cover": [408.9, 571.9, 48.9, 82.8], "ifFilled": "stamp"},
+ {"f": "code", "x2": 220.1, "y": 97.2, "s": 12, "t": "num", "b": 1, "c": [167, 222], "cy": [101.6, 112.5], "base": 111.0},
  {"f": "street", "x2": 418.7, "y": 80.7, "s": 12, "t": "ar", "c": [366, 420], "cy": [83.6, 97.1], "base": 93.4},
  {"f": "area", "x2": 324.0, "y": 80.7, "s": 12, "t": "ar", "c": [277, 326], "cy": [83.6, 96.7], "base": 93.0},
  {"f": "name", "x2": 538.6, "y": 184.5, "s": 12, "t": "ar", "c": [442, 540], "cy": [187.1, 200.9], "base": 197.2},
@@ -513,7 +519,8 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"cover": [244, 291, 181, 203], "ifFilled": "nid"},
  {"f": "nid", "x2": 287.3, "s": 11.5, "t": "num", "base": 199.5, "max": 88},
  {"white": [478.6, 683.2, 534.6, 696.0], "f": "eng", "x2": 533.9, "s": 10.4, "b": 1, "t": "ar", "base": 691.7, "max": 71.8}],
-[{"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
+[{"cover": [407.1, 571.9, 40.7, 77.7], "ifFilled": "stamp"},
+ {"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
  {"para": 1, "f": "desc", "pre": "", "suf": " مخالفاً بذلك المادة", "s": 11.0, "minS": 9.6, "maxLines": 1, "x1": 14.4, "x2": 283.3, "base": 181.8, "lh": 17.0, "wbox": [84, 171.8, 284, 186.6]},
  {"f": "street", "x2": 463.7, "y": 251.1, "s": 12, "t": "ar", "c": [411, 466], "cy": [254.0, 267.5], "base": 263.8},
@@ -528,7 +535,8 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88},
  {"white": [454.8, 117.4, 513.2, 131.6], "f": "eng", "s": 12.4, "b": 1, "t": "ar", "base": 126.6, "max": 57.0, "dots": [454.8, 513.2, 128.3], "dstep": 2.97, "dw": 1.15, "dh": 0.95, "dphase": 405.0, "ctr": 484.0, "x2": 511.9},
  {"white": [498.0, 754.0, 545.2, 764.6], "f": "eng", "x2": 544.1, "s": 11.2, "b": 1, "t": "ar", "base": 761.4, "max": 46.0}],
-[{"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
+[{"cover": [412.5, 579.1, 47.5, 82.8], "ifFilled": "stamp"},
+ {"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
  {"f": "dInspect", "x2": 517.9, "y": 90.1, "s": 12, "t": "num", "c": [463, 520], "cy": [93.0, 102.2], "base": 100.7},
  {"f": "name", "x2": 547.0, "y": 178.2, "s": 12, "t": "ar", "c": [459, 549], "cy": [180.4, 193.2], "base": 189.5},
  {"f": "street", "x2": 377.5, "y": 207.1, "s": 12, "t": "ar", "c": [329, 380], "cy": [209.7, 222.1], "base": 218.4},
@@ -614,6 +622,7 @@ function readVals(){
   var _p=_t.split(':'); var _h=parseInt(_p[0],10)||0, _mi=_p[1]||'00';
   var _h12=_h%12; if(_h12===0)_h12=12;
   v.tm=_h12+':'+_mi+' '+(_h<12?'\u0635':'\u0638');
+  var stEl=$('stamp'); v.stamp=(!stEl||stEl.checked)?'1':'';
   v.sqm=parseFloat($('sqm').value)||0;
   v.rate=parseFloat($('rate').value)||0;
   var _pct=parseFloat(v.pct); if(!(_pct>0)) _pct=1;
@@ -1149,7 +1158,7 @@ function formRec(){
   var v=readVals(), g=function(id){ var el=$(id); return el? String(el.value||'') : ''; };
   return {code:g('code'), name:g('name'), nid:g('nid'), street:g('street'), area:g('area'), desc:g('desc'),
     sqm:g('sqm'), rate:g('rate'), pct:g('pct'), fence:g('fence'), frate:g('frate'),
-    n:g('n'), e:g('e'), dInspect:g('dInspect'), tm:g('tm'),
+    n:g('n'), e:g('e'), dInspect:g('dInspect'), tm:g('tm'), stamp:(!$('stamp')||$('stamp').checked)?'1':'0',
     total:(v.total? String(v.total):''), calc:v.calc, words:v.words, savedAt:new Date().toISOString()};
 }
 
@@ -1180,6 +1189,7 @@ function saveCase(){
 function applyCase(c){
   var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm','eng'];
   ids.forEach(function(k){ var el=$(k); if(el) el.value = c[k]==null? '' : c[k]; });
+  var st=$('stamp'); if(st) st.checked = (c.stamp==null || c.stamp==='' || c.stamp==='1');
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
   CURID=c.id; dupReset(); render(); try{meaCaseChanged();}catch(e){}
   if(c.total){ var v=readVals(); if(String(c.total)!==String(v.calc)){ t.value=c.total; t.dataset.manual='1'; render(); } }
@@ -1191,6 +1201,7 @@ function applyCase(c){
 
 function newCase(){
   ['code','name','nid','street','area','desc','sqm','pct','fence','n','e'].forEach(function(k){ var el=$(k); if(el) el.value=''; });
+  var st2=$('stamp'); if(st2) st2.checked=true;
   var rt=$('rate'); if(rt) rt.value='300';
   var fr=$('frate'); if(fr) fr.value='75';
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
