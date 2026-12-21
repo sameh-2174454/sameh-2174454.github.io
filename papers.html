@@ -512,7 +512,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
 <script>var OPS=[
 [{"cover": [408.9, 571.9, 48.9, 82.8], "ifFilled": "stampOff"},
  {"f": "code", "x2": 220.1, "y": 97.2, "s": 12, "t": "num", "b": 1, "c": [167, 222], "cy": [101.6, 112.5], "base": 111.0},
- {"f": "street", "x2": 418.7, "y": 80.7, "s": 13.4, "t": "ar", "c": [366, 420], "cy": [83.6, 97.1], "base": 93.4, "max": 68},
+ {"f": "street", "x2": 418.7, "y": 80.7, "s": 13.4, "t": "ar", "c": [366, 420], "cy": [83.6, 97.1], "base": 93.4, "max": 56},
  {"f": "area", "x2": 324.0, "y": 80.7, "s": 13.4, "t": "ar", "c": [277, 326], "cy": [83.6, 96.7], "base": 93.0, "max": 65},
  {"f": "name", "x2": 538.6, "y": 184.5, "s": 13.4, "t": "ar", "c": [442, 540], "cy": [187.1, 200.9], "base": 197.2, "max": 205, "onlyEmpty": "name2"},
  {"white": [330, 183.0, 545, 203.0], "ifFilled": "name2"},
@@ -543,7 +543,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
  {"para": 1, "f": "desc", "pre": "", "suf": " مخالفاً بذلك المادة", "s": 11.0, "minS": 9.6, "maxLines": 1, "x1": 14.4, "x2": 283.3, "base": 181.8, "lh": 17.0, "wbox": [84, 171.8, 284, 186.6]},
- {"f": "street", "x2": 463.7, "y": 251.1, "s": 13.4, "t": "ar", "c": [411, 466], "cy": [254.0, 267.5], "base": 263.8, "max": 300},
+ {"f": "street", "x2": 463.7, "y": 251.1, "s": 13.4, "t": "ar", "c": [411, 466], "cy": [254.0, 267.5], "base": 263.8, "max": 56},
  {"f": "area", "x2": 343.9, "y": 251.1, "s": 13.4, "t": "ar", "c": [296, 346], "cy": [253.7, 267.1], "base": 263.4, "max": 65},
  {"f": "n", "x2": 176.2, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [122, 179], "cy": [342.7, 351.5], "base": 350.1},
  {"f": "e", "x2": 91.9, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [38, 94], "cy": [342.7, 351.5], "base": 350.1},
@@ -567,7 +567,7 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "name2", "x2": 547.0, "s": 7.8, "t": "ar", "base": 192.3, "max": 150, "ifFilled": "name2"},
  {"f": "street", "x2": 377.5, "y": 207.1, "s": 13.4, "t": "ar", "c": [329, 380], "cy": [209.7, 222.1], "base": 218.4, "max": 345},
  {"f": "area", "x2": 496.7, "y": 221.6, "s": 13.4, "t": "ar", "c": [452, 499], "cy": [224.2, 236.6], "base": 232.9, "max": 65},
- {"f": "street", "x2": 448.0, "y": 279.6, "s": 13.4, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9, "max": 135},
+ {"f": "street", "x2": 448.0, "y": 279.6, "s": 13.4, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9, "max": 118},
  {"f": "area", "x2": 291.6, "y": 279.6, "s": 13.4, "t": "ar", "c": [247, 294], "cy": [281.8, 294.2], "base": 290.5, "max": 65},
  {"f": "desc", "pre": "قام المخالف ( بدون ترخيص / بالمخالفة للترخيص ) بعمل الآتي : ", "suf": " مخالفاً بذلك المادة (39) من القانون 119 لسنة 2008 و لائحته التنفيذية و قيمة الأعمال المخالفة هي :", "t": "ar", "b": 1, "para": 1, "s": 11.2, "minS": 8.0, "maxLines": 2, "x1": 14.4, "x2": 537.5, "base": 505.4, "lh": 17.0, "wbox": [6, 486.0, 545, 530.5]},
  {"f": "sqm", "x2": 388.8, "s": 13.0, "t": "ar", "b": 0, "base": 549.5, "c": [95, 400], "cy": [533.0, 556.0], "max": 285, "extra": [{"lit": " متر مربع × "}, {"f": "rate"}, {"f": "pctTxt"}, {"f": "fenceTxt2"}, {"lit": " = "}, {"f": "total"}, {"lit": " جنيها"}]},
@@ -690,23 +690,50 @@ function readVals(){
 
 function fontStr(op,size){ return (op.b?'bold ':'')+(size*K)+'px '+(op.t==='num'?NUM:AR); }
 
+function inkW(ctx,text){
+  var m=ctx.measureText(text);
+  var a=(m.actualBoundingBoxLeft||0), b=(m.actualBoundingBoxRight||0);
+  if(a>0||b>0) return (a+b)/K;
+  return m.width/K;
+}
 function drawText(ctx,op,text){
-  var max=op.max||(op.ctr!=null? 400 : (op.c? (op.x2-op.c[0]-1) : (op.x2-2))), size=op.s, min=Math.max(6,op.s*0.62), w;
+  var max=op.max||(op.ctr!=null? 400 : (op.c? (op.x2-op.c[0]-1) : (op.x2-2))), size=op.s, min=Math.max(5.0,op.s*0.42), w;
+  var soft=(op.f==='street'||op.f==='area');
   ctx.direction = (op.t==='ar')?'rtl':'ltr';
   for(;;){
     ctx.font=fontStr(op,size);
-    w=ctx.measureText(text).width/K;
+    w=inkW(ctx,text);
     if(w<=max||size<=min) break;
     size-=0.15;
+  }
+  if(w>max && soft){
+    /* no ellipsis on the address: keep the whole text, put the overflow on the next line */
+    ctx.font=fontStr(op,size);
+    var words=text.split(' '), l1='', l2='';
+    for(var wi=0;wi<words.length;wi++){
+      var t1=l1? l1+' '+words[wi] : words[wi];
+      if(l1 && inkW(ctx,t1)>max){ l2=words.slice(wi).join(' '); break; }
+      l1=t1;
+    }
+    if(l2){
+      ctx.font=fontStr(op,size);
+      var bx=op.x2, by=(op.base||op.y+op.s*0.80)+size*1.18, bw=inkW(ctx,l2)+2.2;
+      ctx.fillStyle='#fff'; ctx.fillRect((bx-bw)*K,(by-size*1.02)*K,bw*K,size*1.24*K);
+      ctx.direction=(op.t==='ar')?'rtl':'ltr'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+      ctx.fillStyle='#101010';
+      ctx.fillText(l2, bx*K, by*K);
+      op._wrap2=[l2,by];
+    }
+    text=l1; ctx.font=fontStr(op,size); w=inkW(ctx,text);
   }
   if(w>max){
     var cut=text, ell='\u2026';
     while(cut.length>1){
       cut=cut.slice(0,-1);
       ctx.font=fontStr(op,size);
-      if(ctx.measureText(cut+ell).width/K<=max) break;
+      if(inkW(ctx,cut+ell)<=max) break;
     }
-    text=cut+ell; ctx.font=fontStr(op,size); w=ctx.measureText(text).width/K;
+    text=cut+ell; ctx.font=fontStr(op,size); w=inkW(ctx,text);
   }
   if(op.covfit){
     var wx=w+2.6, cy0=(op.cy?op.cy[0]:op.base-op.s*1.05), cy1=(op.cy?op.cy[1]:op.base+op.s*0.42);
