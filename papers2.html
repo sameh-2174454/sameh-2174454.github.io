@@ -1359,7 +1359,7 @@ function syncPushCase(r){
   syncCtx().then(function(c){
     if(!c){ markSync(r.id,'local'); return; }
     var doc={}, k;
-    for(k in r) if(Object.prototype.hasOwnProperty.call(r,k) && k!=='nid') doc[k]=r[k];
+    for(k in r) if(Object.prototype.hasOwnProperty.call(r,k) && k!=='nid' && k!=='nid2') doc[k]=r[k];
     return syncEnc(c.key, JSON.stringify({code:r.code,ts:r.savedAt,doc:doc})).then(function(body){
       return fetch(SYNC_BASE+'/i/'+c.id+'/c/'+r.sid,{method:'PUT',body:body}).then(function(res){
         markSync(r.id, (res && res.ok)? 'ok':'fail');
