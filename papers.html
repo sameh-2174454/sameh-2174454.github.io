@@ -164,6 +164,15 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <input id="name" type="text" autocomplete="off" placeholder="اسم المخالف كما في البطاقة">
       <label for="nid">الرقم القومي (اختياري)</label>
       <input id="nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم &mdash; سيبه فاضي لو مش متاح">
+      <button type="button" id="addName2" class="uplink noprint" style="margin-top:10px">+ مخالف تاني</button>
+      <div id="name2wrap" style="display:none">
+        <label for="name2">اسم المخالف التاني</label>
+        <input id="name2" type="text" autocomplete="off" placeholder="اسم المخالف التاني كما في البطاقة">
+        <label for="nid2">الرقم القومي للمخالف التاني (اختياري)</label>
+        <input id="nid2" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم &mdash; سيبه فاضي لو مش متاح">
+        <button type="button" id="rmName2" class="uplink noprint" style="margin-top:10px">شيل المخالف التاني</button>
+      </div>
+      <p class="hint">لو فيه مخالفين اتنين: دوس "+ مخالف تاني" واكتب الاسم والرقم القومي بتاع كل واحد. بيطلعوا تحت بعض على الورق، وكل اسم قدام رقمه القومي.</p>
       <label for="street">الشارع</label>
       <input id="street" type="text" autocomplete="off" placeholder="مثال: شارع الجيش">
       <label for="area">الحي / القسم</label>
@@ -175,6 +184,11 @@ button.dupno{width:auto;flex:none;font-size:15px;padding:12px 16px;background:#f
       <label for="eng">المهندس محرر المحضر</label>
       <input id="eng" type="text" autocomplete="off" value="سامح محمد" placeholder="الاسم اللي بيطبع على الورق">
       <p class="hint">الاسم ده بيطبع في قرار الإزالة وقرار الإيقاف ومحضر المخالفة. غيّره هنا مرة واحدة وبيمشي على الأوراق كلها.</p>
+      <label for="orgDir">مدير التنظيم</label>
+      <input id="orgDir" type="text" autocomplete="off" value="م/ميادة محسن" placeholder="اسم مدير التنظيم كما بيطبع">
+      <label for="engDir">مدير عام الإدارة الهندسية</label>
+      <input id="engDir" type="text" autocomplete="off" value="م/أحمد محمود" placeholder="اسم مدير عام الإدارة الهندسية كما بيطبع">
+      <p class="hint">الأسماء دي بتطبع في محضر المخالفة جنب المهندس. غيّرها هنا وبتمشي على المحضر.</p>
       <label for="stamp" style="display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-weight:700">
         <input id="stamp" type="checkbox" checked style="width:22px;height:22px;flex:0 0 auto;margin-top:2px">
         <span>جملة: تم تحرير الإجراءات بناءً على رصد و معاينة إدارة المتغيرات المكانية</span>
@@ -498,11 +512,14 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
 <script>var OPS=[
 [{"cover": [408.9, 571.9, 48.9, 82.8], "ifFilled": "stampOff"},
  {"f": "code", "x2": 220.1, "y": 97.2, "s": 12, "t": "num", "b": 1, "c": [167, 222], "cy": [101.6, 112.5], "base": 111.0},
- {"f": "street", "x2": 418.7, "y": 80.7, "s": 12, "t": "ar", "c": [366, 420], "cy": [83.6, 97.1], "base": 93.4},
- {"f": "area", "x2": 324.0, "y": 80.7, "s": 12, "t": "ar", "c": [277, 326], "cy": [83.6, 96.7], "base": 93.0},
- {"f": "name", "x2": 538.6, "y": 184.5, "s": 12, "t": "ar", "c": [442, 540], "cy": [187.1, 200.9], "base": 197.2},
- {"f": "street", "x2": 411.7, "y": 201.5, "s": 12, "t": "ar", "c": [358, 413], "cy": [204.1, 217.5], "base": 213.8},
- {"f": "area", "x2": 517.2, "y": 218.3, "s": 12, "t": "ar", "c": [469, 519], "cy": [220.9, 234.3], "base": 230.6},
+ {"f": "street", "x2": 418.7, "y": 80.7, "s": 13.4, "t": "ar", "c": [366, 420], "cy": [83.6, 97.1], "base": 93.4, "max": 85},
+ {"f": "area", "x2": 324.0, "y": 80.7, "s": 13.4, "t": "ar", "c": [277, 326], "cy": [83.6, 96.7], "base": 93.0, "max": 65},
+ {"f": "name", "x2": 538.6, "y": 184.5, "s": 13.4, "t": "ar", "c": [442, 540], "cy": [187.1, 200.9], "base": 197.2, "max": 205, "onlyEmpty": "name2"},
+ {"white": [330, 183.0, 545, 203.0], "ifFilled": "name2"},
+ {"f": "name", "x2": 538.6, "s": 9.8, "t": "ar", "base": 192.0, "max": 205, "ifFilled": "name2"},
+ {"f": "name2", "x2": 538.6, "s": 9.8, "t": "ar", "base": 201.0, "max": 205, "ifFilled": "name2"},
+ {"f": "street", "x2": 411.7, "y": 201.5, "s": 13.4, "t": "ar", "c": [358, 413], "cy": [204.1, 217.5], "base": 213.8, "max": 370},
+ {"f": "area", "x2": 517.2, "y": 218.3, "s": 13.4, "t": "ar", "c": [469, 519], "cy": [220.9, 234.3], "base": 230.6, "max": 65},
  {"f": "desc", "pre": "قام المخالف ب", "suf": " علماً بأن العقار بدون ترخيص مخالفاً بذلك المادة (39) من القانون 119 لسنة 2008 و لائحته التنفيذية و طبقاً للمادة 60 من القانون ذاته يتم إزالة الأعمال المخالفة فور صدور القرار و ما يستجد من أعمال و إخلاؤه في حال شغله بالسكان .", "t": "ar", "b": 1, "para": 1, "s": 10.4, "minS": 8.0, "maxLines": 2, "x1": 17.0, "x2": 567.4, "base": 533.8, "lh": 16.8, "wbox": [4, 520.5, 591, 556.2], "dotsY": [537.4, 554.2], "dstep": 3.09, "dw": 1.44, "dh": 0.9},
  {"c": [272, 338], "cy": [462.3, 474.7]},
  {"c": [116, 193], "cy": [462.3, 474.7]},
@@ -514,35 +531,48 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"lit": "العقار ليس له طابع ديني", "x2": 392.3, "y": 332.0, "s": 9.6, "t": "ar", "base": 341.6, "max": 100, "prew": [312.5, 333.8, 393.2, 346.0]},
  {"lit": "أو حكومي أو تراث وغير وارد", "x2": 392.3, "y": 353.2, "s": 9.6, "t": "ar", "base": 362.5, "max": 100, "prew": [301.5, 354.5, 393.2, 367.5]},
  {"lit": "بالمجلد التراثي", "x2": 392.3, "y": 366.3, "s": 9.6, "t": "ar", "base": 374.7, "max": 100, "prew": [339.0, 368.2, 393.2, 379.3]},
- {"white": [184, 681.5, 272, 697.5], "lit": "م/أحمد محمود", "ctr": 224.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110},
- {"white": [328, 681.5, 398, 697.5], "lit": "م/ميادة محسن", "ctr": 370.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110},
+ {"white": [184, 681.5, 272, 697.5], "ctr": 224.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110, "f": "engDir"},
+ {"white": [328, 681.5, 398, 697.5], "ctr": 370.9, "y": 684, "s": 11.5, "t": "ar", "base": 694.5, "max": 110, "f": "orgDir"},
  {"cover": [244, 291, 181, 203], "ifFilled": "nid"},
- {"f": "nid", "x2": 287.3, "s": 11.5, "t": "num", "base": 199.5, "max": 88},
+ {"f": "nid", "x2": 287.3, "s": 11.5, "t": "num", "base": 199.5, "max": 88, "onlyEmpty": "nid2"},
+ {"cover": [244, 291, 181, 203], "ifFilled": "nid2"},
+ {"f": "nid", "x2": 287.3, "s": 9.8, "t": "num", "base": 192.0, "max": 95, "ifFilled": "nid2"},
+ {"f": "nid2", "x2": 287.3, "s": 9.8, "t": "num", "base": 201.0, "max": 95, "ifFilled": "nid2"},
  {"white": [478.6, 683.2, 534.6, 696.0], "f": "eng", "x2": 533.9, "s": 10.4, "b": 1, "t": "ar", "base": 691.7, "max": 71.8}],
 [{"cover": [407.1, 571.9, 40.7, 77.7], "ifFilled": "stampOff"},
  {"f": "dInspect", "x2": 509.9, "y": 86.4, "s": 12, "t": "num", "c": [451, 512], "cy": [90.0, 99.6], "base": 98.1},
  {"f": "code", "x2": 140.1, "y": 112.7, "s": 12, "t": "num", "b": 1, "c": [87, 142], "cy": [117.1, 128.0], "base": 126.5},
  {"para": 1, "f": "desc", "pre": "", "suf": " مخالفاً بذلك المادة", "s": 11.0, "minS": 9.6, "maxLines": 1, "x1": 14.4, "x2": 283.3, "base": 181.8, "lh": 17.0, "wbox": [84, 171.8, 284, 186.6]},
- {"f": "street", "x2": 463.7, "y": 251.1, "s": 12, "t": "ar", "c": [411, 466], "cy": [254.0, 267.5], "base": 263.8},
- {"f": "area", "x2": 343.9, "y": 251.1, "s": 12, "t": "ar", "c": [296, 346], "cy": [253.7, 267.1], "base": 263.4},
+ {"f": "street", "x2": 463.7, "y": 251.1, "s": 13.4, "t": "ar", "c": [411, 466], "cy": [254.0, 267.5], "base": 263.8, "max": 300},
+ {"f": "area", "x2": 343.9, "y": 251.1, "s": 13.4, "t": "ar", "c": [296, 346], "cy": [253.7, 267.1], "base": 263.4, "max": 65},
  {"f": "n", "x2": 176.2, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [122, 179], "cy": [342.7, 351.5], "base": 350.1},
  {"f": "e", "x2": 91.9, "y": 339.8, "s": 10.67, "t": "num", "b": 1, "c": [38, 94], "cy": [342.7, 351.5], "base": 350.1},
- {"f": "name", "x2": 376.7, "y": 411.0, "s": 12, "t": "ar", "c": [281, 378], "cy": [413.2, 427.0], "base": 423.3},
+ {"f": "name", "x2": 376.7, "y": 411.0, "s": 13.4, "t": "ar", "c": [281, 378], "cy": [413.2, 427.0], "base": 423.3, "max": 118, "onlyEmpty": "name2"},
+ {"white": [258, 412.5, 382, 433.0], "ifFilled": "name2"},
+ {"f": "name", "x2": 376.7, "s": 9.6, "t": "ar", "base": 421.5, "max": 118, "ifFilled": "name2"},
+ {"f": "name2", "x2": 376.7, "s": 9.6, "t": "ar", "base": 430.5, "max": 118, "ifFilled": "name2"},
  {"c": [303, 344], "cy": [807.3, 818.3]},
  {"qr": [36.7, 356.4, 76.7, 45.9], "qc": [41, 113, 359.5, 402.5]},
  {"f": "tm", "x2": 372.0, "s": 12, "t": "ar", "c": [350, 374], "cy": [90.0, 99.6], "base": 98.1, "max": 60},
  {"cover": [171, 216, 409, 429], "ifFilled": "nid"},
- {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88},
+ {"cover": [100, 215, 413, 430], "ifFilled": "nid"},
+ {"f": "nid", "x2": 213.5, "s": 11.5, "t": "num", "base": 425.8, "max": 88, "onlyEmpty": "nid2"},
+ {"cover": [100, 215, 413, 430], "ifFilled": "nid2"},
+ {"f": "nid", "x2": 213.5, "s": 9.6, "t": "num", "base": 421.5, "max": 88, "ifFilled": "nid2"},
+ {"f": "nid2", "x2": 213.5, "s": 9.6, "t": "num", "base": 430.5, "max": 88, "ifFilled": "nid2"},
  {"white": [454.8, 117.4, 513.2, 131.6], "f": "eng", "s": 12.4, "b": 1, "t": "ar", "base": 126.6, "max": 57.0, "dots": [454.8, 513.2, 128.3], "dstep": 2.97, "dw": 1.15, "dh": 0.95, "dphase": 405.0, "ctr": 484.0, "x2": 511.9},
  {"white": [498.0, 754.0, 545.2, 764.6], "f": "eng", "x2": 544.1, "s": 11.2, "b": 1, "t": "ar", "base": 761.4, "max": 46.0}],
 [{"cover": [412.5, 579.1, 47.5, 82.8], "ifFilled": "stampOff"},
  {"f": "code", "x2": 227.2, "y": 86.9, "s": 12, "t": "num", "b": 1, "c": [174, 229], "cy": [91.3, 102.2], "base": 100.7},
  {"f": "dInspect", "x2": 517.9, "y": 90.1, "s": 12, "t": "num", "c": [463, 520], "cy": [93.0, 102.2], "base": 100.7},
- {"f": "name", "x2": 547.0, "y": 178.2, "s": 12, "t": "ar", "c": [459, 549], "cy": [180.4, 193.2], "base": 189.5},
- {"f": "street", "x2": 377.5, "y": 207.1, "s": 12, "t": "ar", "c": [329, 380], "cy": [209.7, 222.1], "base": 218.4},
- {"f": "area", "x2": 496.7, "y": 221.6, "s": 12, "t": "ar", "c": [452, 499], "cy": [224.2, 236.6], "base": 232.9},
- {"f": "street", "x2": 448.0, "y": 279.6, "s": 12, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9},
- {"f": "area", "x2": 291.6, "y": 279.6, "s": 12, "t": "ar", "c": [247, 294], "cy": [281.8, 294.2], "base": 290.5},
+ {"f": "name", "x2": 547.0, "y": 178.2, "s": 13.4, "t": "ar", "c": [459, 549], "cy": [180.4, 193.2], "base": 189.5, "max": 150, "onlyEmpty": "name2"},
+ {"white": [390, 177.0, 552, 200.0], "ifFilled": "name2"},
+ {"f": "name", "x2": 547.0, "s": 9.4, "t": "ar", "base": 186.0, "max": 150, "ifFilled": "name2"},
+ {"f": "name2", "x2": 547.0, "s": 9.4, "t": "ar", "base": 195.0, "max": 150, "ifFilled": "name2"},
+ {"f": "street", "x2": 377.5, "y": 207.1, "s": 13.4, "t": "ar", "c": [329, 380], "cy": [209.7, 222.1], "base": 218.4, "max": 345},
+ {"f": "area", "x2": 496.7, "y": 221.6, "s": 13.4, "t": "ar", "c": [452, 499], "cy": [224.2, 236.6], "base": 232.9, "max": 65},
+ {"f": "street", "x2": 448.0, "y": 279.6, "s": 13.4, "t": "ar", "c": [399, 450], "cy": [282.2, 294.6], "base": 290.9, "max": 135},
+ {"f": "area", "x2": 291.6, "y": 279.6, "s": 13.4, "t": "ar", "c": [247, 294], "cy": [281.8, 294.2], "base": 290.5, "max": 65},
  {"f": "desc", "pre": "قام المخالف ( بدون ترخيص / بالمخالفة للترخيص ) بعمل الآتي : ", "suf": " مخالفاً بذلك المادة (39) من القانون 119 لسنة 2008 و لائحته التنفيذية و قيمة الأعمال المخالفة هي :", "t": "ar", "b": 1, "para": 1, "s": 11.2, "minS": 8.0, "maxLines": 2, "x1": 14.4, "x2": 537.5, "base": 505.4, "lh": 17.0, "wbox": [6, 486.0, 545, 530.5]},
  {"f": "sqm", "x2": 388.8, "s": 13.0, "t": "ar", "b": 0, "base": 549.5, "c": [95, 400], "cy": [533.0, 556.0], "max": 285, "extra": [{"lit": " متر مربع × "}, {"f": "rate"}, {"f": "pctTxt"}, {"f": "fenceTxt2"}, {"lit": " = "}, {"f": "total"}, {"lit": " جنيها"}]},
  {"f": "total", "x2": 348.6, "y": 562.2, "s": 14, "t": "num", "c": [310, 351], "cy": [566.2, 577.2], "base": 575.6},
@@ -553,7 +583,11 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "n", "pre": "N : ", "x2": 399.8, "y": 416.0, "s": 10.45, "t": "num", "b": 1, "base": 429.5, "max": 66},
  {"lit": "إحداثيات المخالفة", "x2": 402.1, "y": 394.3, "s": 10.45, "t": "ar", "base": 406.6, "max": 68},
  {"cover": [313, 355, 176, 196], "ifFilled": "nid"},
- {"f": "nid", "x2": 352.5, "s": 11.5, "t": "num", "base": 191.8, "max": 88},
+ {"cover": [95, 200, 182, 196], "ifFilled": "nid"},
+ {"f": "nid", "x2": 352.5, "s": 11.5, "t": "num", "base": 191.8, "max": 88, "onlyEmpty": "nid2"},
+ {"cover": [95, 200, 182, 196], "ifFilled": "nid2"},
+ {"f": "nid", "x2": 352.5, "s": 9.4, "t": "num", "base": 186.0, "max": 88, "ifFilled": "nid2"},
+ {"f": "nid2", "x2": 352.5, "s": 9.4, "t": "num", "base": 195.0, "max": 88, "ifFilled": "nid2"},
  {"white": [416.6, 122.5, 463.6, 136.0], "f": "eng", "x2": 461.5, "s": 10.5, "b": 1, "t": "ar", "base": 132.3, "max": 47.0, "dots": [416.6, 463.6, 132.55], "dstep": 2.98, "dw": 1.15, "dh": 0.95, "dphase": 378.7, "ctr": 439.7},
  {"white": [460.3, 750.2, 511.9, 764.0], "f": "eng", "x2": 510.9, "s": 11.7, "b": 1, "t": "ar", "base": 759.5, "max": 55.9}],
 [{"cover": [10, 545, 178.0, 199.0]},
@@ -584,9 +618,14 @@ if(typeof module!=='undefined')module.exports={qrMatrix:qrMatrix};
  {"f": "tm", "x2": 284.0, "s": 13.0, "t": "ar", "c": [255, 290], "cy": [183, 202], "base": 195.4, "dots": [256, 288, 197.6], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 28, "b": 1},
  {"f": "code", "x2": 166.0, "s": 10.2, "t": "num", "b": 1, "c": [122, 170], "cy": [183, 202], "base": 195.7, "dots": [126, 168, 197.6], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 44},
  {"f": "eng", "x2": 439.3, "s": 11.0, "t": "ar", "c": [394, 443], "cy": [209, 229], "base": 220.3, "max": 44},
- {"f": "name", "x2": 517.0, "s": 11.0, "t": "ar", "c": [422, 519], "cy": [307, 326], "base": 320.2, "dots": [426, 516, 323.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 92},
- {"f": "nid", "x2": 191.2, "s": 10.0, "t": "num", "c": [100, 193], "cy": [307, 326], "base": 320.2, "dots": [104, 189, 323.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 85},
- {"onlyEmpty": "nid", "lit": "غير معلوم", "x2": 191.2, "s": 10.0, "t": "ar", "base": 320.2, "max": 85},
+ {"f": "name", "x2": 517.0, "s": 11.0, "t": "ar", "c": [422, 519], "cy": [307, 326], "base": 320.2, "dots": [426, 516, 323.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 92, "onlyEmpty": "name2"},
+ {"white": [420, 306, 520, 327], "ifFilled": "name2"},
+ {"f": "name", "x2": 517.0, "s": 8.8, "t": "ar", "base": 316.0, "max": 92, "ifFilled": "name2"},
+ {"f": "name2", "x2": 517.0, "s": 8.8, "t": "ar", "base": 325.0, "max": 92, "ifFilled": "name2"},
+ {"f": "nid", "x2": 191.2, "s": 10.0, "t": "num", "c": [100, 193], "cy": [307, 326], "base": 320.2, "dots": [104, 189, 323.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 85, "onlyEmpty": "nid2"},
+ {"f": "nid", "x2": 191.2, "s": 8.8, "t": "num", "base": 316.0, "max": 85, "ifFilled": "nid2"},
+ {"f": "nid2", "x2": 191.2, "s": 8.8, "t": "num", "base": 325.0, "max": 85, "ifFilled": "nid2"},
+ {"onlyEmpty": "nid2", "lit": "غير معلوم", "x2": 191.2, "s": 10.0, "t": "ar", "base": 320.2, "max": 85},
  {"f": "street", "x2": 271.4, "s": 11.0, "t": "ar", "c": [204, 275], "cy": [351, 372], "base": 365.2, "dots": [208, 272, 368.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 64},
  {"f": "street", "x2": 315.6, "s": 11.0, "t": "ar", "c": [258, 322], "cy": [424, 444], "base": 438.2, "dots": [262, 319, 441.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 53},
  {"f": "area", "x2": 532.4, "s": 11.0, "t": "ar", "c": [478, 534], "cy": [439, 458], "base": 451.2, "dots": [482, 531, 454.4], "dstep": 2.6, "dw": 1.0, "dh": 0.85, "max": 50},
@@ -612,9 +651,13 @@ function fmtDate(v){ if(!v)return ''; var p=v.split('-'); return p.length===3?(p
 
 function readVals(){
   var v={}, t;
-  ['name','street','area','desc','code','n','e','tm','pct','fence','frate','nid','eng'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
+  ['name','name2','street','area','desc','code','n','e','tm','pct','fence','frate','nid','nid2','eng','orgDir','engDir'].forEach(function(k){ v[k]=($(k).value||'').trim(); });
   v.street=v.street.replace(/^\u0634\u0627\u0631\u0639\s+/,'');
   v.eng=(v.eng||'').trim()||'\u0633\u0627\u0645\u062d \u0645\u062d\u0645\u062f';
+  v.name2=(v.name2||'').trim();
+  v.nid2=(v.nid2||'').replace(/[\u0660-\u0669]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1632)}).replace(/[^0-9]/g,'');
+  v.orgDir=(v.orgDir||'').trim()||'\u0645/\u0645\u064a\u0627\u062f\u0629 \u0645\u062d\u0633\u0646';
+  v.engDir=(v.engDir||'').trim()||'\u0645/\u0623\u062d\u0645\u062f \u0645\u062d\u0645\u0648\u062f';
   v.nid=(v.nid||'').replace(/[\u0660-\u0669]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1632)}).replace(/[^0-9]/g,'');
   var fl=(v.desc||'').replace(/^\u0628\u0646\u0627\u0621\s+/,'').replace(/\s*\u0628\u062f\u0648\u0646\s+\u062a\u0631\u062e\u064a\u0635\s*$/,'').trim();
   v.desc = fl? ('\u0628\u0646\u0627\u0621 '+fl+' \u0628\u062f\u0648\u0646 \u062a\u0631\u062e\u064a\u0635') : '';
@@ -661,6 +704,15 @@ function drawText(ctx,op,text){
     w=ctx.measureText(text).width/K;
     if(w<=max||size<=min) break;
     size-=0.15;
+  }
+  if(w>max){
+    var cut=text, ell='\u2026';
+    while(cut.length>1){
+      cut=cut.slice(0,-1);
+      ctx.font=fontStr(op,size);
+      if(ctx.measureText(cut+ell).width/K<=max) break;
+    }
+    text=cut+ell; ctx.font=fontStr(op,size); w=ctx.measureText(text).width/K;
   }
   if(op.covfit){
     var wx=w+2.6, cy0=(op.cy?op.cy[0]:op.base-op.s*1.05), cy1=(op.cy?op.cy[1]:op.base+op.s*0.42);
@@ -1156,7 +1208,8 @@ function fmtStamp(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) re
 
 function formRec(){
   var v=readVals(), g=function(id){ var el=$(id); return el? String(el.value||'') : ''; };
-  return {code:g('code'), name:g('name'), nid:g('nid'), street:g('street'), area:g('area'), desc:g('desc'),
+  return {code:g('code'), name:g('name'), name2:g('name2'), nid:g('nid'), nid2:g('nid2'),
+    orgDir:g('orgDir'), engDir:g('engDir'), street:g('street'), area:g('area'), desc:g('desc'),
     sqm:g('sqm'), rate:g('rate'), pct:g('pct'), fence:g('fence'), frate:g('frate'),
     n:g('n'), e:g('e'), dInspect:g('dInspect'), tm:g('tm'), stamp:(!$('stamp')||$('stamp').checked)?'1':'0',
     total:(v.total? String(v.total):''), calc:v.calc, words:v.words, savedAt:new Date().toISOString()};
@@ -1187,7 +1240,8 @@ function saveCase(){
 }
 
 function applyCase(c){
-  var ids=['code','name','nid','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm','eng'];
+  var ids=['code','name','name2','nid','nid2','street','area','desc','sqm','rate','pct','fence','frate','n','e','dInspect','tm','eng','orgDir','engDir'];
+  name2Toggle(!!(c.name2||c.nid2));
   ids.forEach(function(k){ var el=$(k); if(el) el.value = c[k]==null? '' : c[k]; });
   var st=$('stamp'); if(st) st.checked = (c.stamp==null || c.stamp==='' || c.stamp==='1');
   var t=$('total'); if(t){ delete t.dataset.manual; t.value=''; }
@@ -1200,7 +1254,10 @@ function applyCase(c){
 }
 
 function newCase(){
-  ['code','name','nid','street','area','desc','sqm','pct','fence','n','e'].forEach(function(k){ var el=$(k); if(el) el.value=''; });
+  ['code','name','name2','nid','nid2','street','area','desc','sqm','pct','fence','n','e'].forEach(function(k){ var el=$(k); if(el) el.value=''; });
+  var od=$('orgDir'); if(od) od.value='\u0645/\u0645\u064a\u0627\u062f\u0629 \u0645\u062d\u0633\u0646';
+  var ed=$('engDir'); if(ed) ed.value='\u0645/\u0623\u062d\u0645\u062f \u0645\u062d\u0645\u0648\u062f';
+  name2Toggle(false);
   var st2=$('stamp'); if(st2) st2.checked=true;
   var rt=$('rate'); if(rt) rt.value='300';
   var fr=$('frate'); if(fr) fr.value='75';
@@ -1210,6 +1267,13 @@ function newCase(){
   var tm=$('tm'); if(tm) tm.value='13:00';
   CURID=null; dupReset(); updEditBar(); render(); try{meaCaseChanged();}catch(e){} msg('محضر جديد فاضي.');
   try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+}
+
+function name2Toggle(on){
+  var w=$('name2wrap'), b=$('addName2');
+  if(w) w.style.display = on? 'block':'none';
+  if(b) b.style.display = on? 'none':'inline-block';
+  try{ render(); }catch(e){}
 }
 
 function msg(t,err){ var el=$('saveMsg'); if(!el) return; el.textContent=t||''; el.style.color= err? '#8a1f1f':'#155f45'; }
@@ -1430,6 +1494,9 @@ function initStore(){
     if(o){ var all=storeAll(); for(var i=0;i<all.length;i++) if(all[i].id===o){ applyCase(all[i]); break; } }
   });
   var nc=$('newCase'); if(nc) nc.addEventListener('click',newCase);
+  var a2=$('addName2'); if(a2) a2.addEventListener('click',function(){ name2Toggle(true); var el=$('name2'); if(el) el.focus(); });
+  var r2=$('rmName2'); if(r2) r2.addEventListener('click',function(){ name2Toggle(false); var n=$('name2'),d=$('nid2'); if(n)n.value=''; if(d)d.value=''; render(); });
+
   setTimeout(function(){ try{ syncPullCases(true); }catch(e){} }, 900);
   setTimeout(function(){ try{ if(!syncBusy && Date.now()-(syncLastOk||0)>SYNC_STALE_MS) syncPullCases(true); }catch(e){} }, 5000);
   window.addEventListener('online',function(){ try{ syncPushPending(); syncPullCases(true); }catch(e){} });
